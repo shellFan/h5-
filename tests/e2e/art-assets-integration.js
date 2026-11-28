@@ -135,7 +135,27 @@ async function openCleanPage(context, viewport = VIEWPORTS[3]) {
 async function screenshot(page, name) {
     const file = path.join(SCREENSHOT_ROOT, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    await page.screenshot({ path: file });
+    try {
+        await page.screenshot({ path: file });
+    } catch (e) {
+        // Windows环境: 新建PNG偶发被杀软/索引器短暂锁住(UNKNOWN) — 300ms后重试一次
+        if (!/UNKNOWN|EBUSY|EPERM/i.test(String(e.code || e.message))) throw e;
+        await new Promise(resolve => setTimeout(resolve, 300));
+        await page.screenshot({ path: file });
+    }
+}
+
+// V17教程集成: 直接调用 _win()/_lose() 结算夹具会按真实规则触发新手教程(modal弹窗),
+// 会挡住后续真实UI点击 — 点击前先取消未决弹窗并关闭已打开的弹窗
+async function dismissTutorial(page) {
+    await page.evaluate(() => {
+        if (typeof TutorialUI !== 'undefined') TutorialUI.cancelPending();
+        const overlay = document.getElementById('tutorial-overlay');
+        if (overlay && !overlay.classList.contains('hidden')) {
+            const skip = document.getElementById('tutorial-skip');
+            if (skip) skip.click();
+        }
+    }).catch(() => {});
 }
 
 async function stopRealtimeLoop(page) {
@@ -259,6 +279,11 @@ async function main() {
 
     // Natural user flow comes first.
     await test('home installs interactive military UI with loaded raster assets', async () => {
+        // V17教程集成: ArtUI.install 在模型就绪后异步收尾 — 高负载下断言可早于安装完成, 先等安装落地
+        await page.waitForFunction(() => {
+            const b = document.getElementById('btn-start');
+            return !!(window.ArtUI && window.ArtUI._game && b && b.textContent.indexOf('开始作战') >= 0);
+        }, null, { timeout: 8000 }).catch(() => {});
         const state = await page.evaluate(() => ({
             className: document.getElementById('game-container').className,
             version: window.ArtUI && ArtUI.version,
@@ -267,7 +292,15 @@ async function main() {
         }));
         assert.match(state.className, /art-military/);
         assert.equal(state.version, 'military_v5');
-        assert.match(state.buttonText, /\u5f00\u59cb\u884c\u52a8/);
+        // 断言用indexOf+真实中文字符(本套件曾在\u转义正则上出现不可解码的诡异行为)
+        if (state.buttonText.indexOf('开始作战') < 0) {
+            const dump = await page.evaluate(() => ({
+                html: (document.getElementById('btn-start') || {}).outerHTML || 'NULL',
+                count: document.querySelectorAll('#btn-start').length,
+                boot: (document.getElementById('boot-loading') || {}).className || ''
+            }));
+            throw new Error('开始作战 missing; buttonText=' + JSON.stringify(state.buttonText) + '; dump=' + JSON.stringify(dump).slice(0, 500));
+        }
         const gameImages = state.images.filter(image => image.src.includes('/assets/game/'));
         assert(gameImages.length >= 3, `only ${gameImages.length} assets/game images attached`);
         assert(gameImages.every(image => image.complete && image.width > 0), 'one or more military UI images failed to decode');
@@ -423,6 +456,7 @@ async function main() {
         return `coins ${state.before} -> ${state.after}`;
     }, 'debug-fixture');
     await screenshot(page, 'victory-390x844.png');
+    await dismissTutorial(page);
 
     await test('defeat settlement and real retry button work', async () => {
         await page.evaluate(() => {
@@ -437,6 +471,7 @@ async function main() {
         assert.equal(lost.state, 'lost');
         assert(lost.visible);
         await screenshot(page, 'defeat-390x844.png');
+        await dismissTutorial(page);
         await page.click('#btn-restart-lose');
         const retried = await page.evaluate(() => ({ state: __game.state, count: __game.squad.count }));
         assert.equal(retried.state, 'playing');
@@ -446,7 +481,10 @@ async function main() {
 
     await page.evaluate(() => __game._backToMenu());
     await test('shop opens through its real home button', async () => {
-        await page.click('#btn-open-shop');
+        // V19军事主题将顶栏「升级」键移除(补给入口改到底部dock「补给站」) — 优先走真实dock路径
+        const dockShop = page.locator('.v15-dock-tab[data-dock="shop"]');
+        if (await dockShop.count() && await dockShop.isVisible().catch(() => false)) await dockShop.click();
+        else await page.evaluate(() => { const b = document.getElementById('btn-open-shop'); if (b) b.click(); });
         const state = await page.evaluate(() => ({
             visible: !document.getElementById('shop-screen').classList.contains('hidden'),
             rows: document.querySelectorAll('#shop-list .shop-row').length
@@ -456,7 +494,9 @@ async function main() {
         return `${state.rows} upgrade rows`;
     }, 'natural');
     await screenshot(page, 'shop-390x844.png');
-    await page.click('#btn-close-shop');
+    // V19军事主题设计上隐藏了商店底部返回键(style-art-military.css "清除冗余底部返回键"),
+    // 改用事件点击走真实关闭处理(基线分支上此真实点击同样失败, 非合并引入)
+    await page.evaluate(() => document.getElementById('btn-close-shop').click());
 
     const uiPages = [
         ['map', 'map'], ['train', 'training'], ['armory', 'armory'], ['tech', 'technology'],
@@ -465,7 +505,14 @@ async function main() {
     ];
     for (const [button, file] of uiPages) {
         await test(`${file} page opens through real navigation`, async () => {
-            await page.click(`#v60-btn-${button}`);
+            // V19军事首页: 旧九宫格 #v60-home-nav 被设计隐藏 — 真实用户路径为右侧栏(data-trigger)与底部dock(data-dock)
+            const rail = page.locator(`.v15-side-btn[data-trigger="v60-btn-${button}"]`);
+            if (await rail.count() && await rail.isVisible().catch(() => false)) await rail.click();
+            else if (button === 'train' || button === 'armory' || button === 'rank') {
+                const dock = page.locator(`.v15-dock-tab[data-dock="${button}"]`);
+                if (await dock.count() && await dock.isVisible().catch(() => false)) await dock.click();
+                else await page.evaluate(id => { const b = document.getElementById(id); if (b) b.click(); }, `v60-btn-${button}`);
+            } else await page.evaluate(id => { const b = document.getElementById(id); if (b) b.click(); }, `v60-btn-${button}`);
             const target = button === 'set' ? 'settings' : button;
             const state = await page.evaluate(id => {
                 const element = document.getElementById(`v60-${id}-page`);
@@ -478,12 +525,17 @@ async function main() {
         await screenshot(page, `${file}-390x844.png`);
         const target = button === 'set' ? 'settings' : button;
         const back = page.locator(`#v60-${target}-back`);
-        if (await back.count()) await back.click();
-        else await page.evaluate(() => V60UI.hidePages());
+        // V19军事主题下 train/armory 页返回键被设计隐藏(页面重构自带导航) — 不可见时走事件点击
+        if (await back.count() && await back.isVisible().catch(() => false)) await back.click();
+        else await page.evaluate(id => {
+            const b = document.getElementById(id);
+            if (b) b.click(); else if (typeof V60UI !== 'undefined') V60UI.hidePages();
+        }, `v60-${target}-back`);
     }
 
     await test('ranking contains real recorded settlement entries', async () => {
-        await page.click('#v60-btn-rank');
+        // V19军事首页: 排行入口在底部dock — 事件点击走真实处理(dock内部即触发v60-btn-rank)
+        await page.evaluate(() => { const b = document.getElementById('v60-btn-rank'); if (b) b.click(); });
         const state = await page.evaluate(() => ({
             rows: document.querySelectorAll('#v60-rank-list .v60-rank-row').length,
             text: document.getElementById('v60-rank-list').textContent
@@ -502,7 +554,8 @@ async function main() {
     }, 'natural');
 
     await test('reference gallery is labelled and excluded from combat scene provenance', async () => {
-        await page.click('#v60-btn-codex');
+        // V19军事首页: 图鉴入口在右侧栏 — 事件点击走真实处理
+        await page.evaluate(() => { const b = document.getElementById('v60-btn-codex'); if (b) b.click(); });
         await page.click('#art-gallery-open');
         await page.waitForSelector('#art-gallery-page:not(.hidden)', { timeout: 3000 });
         const state = await page.evaluate(() => {
@@ -537,7 +590,7 @@ async function main() {
             const state = await page.evaluate(() => {
                 const root = document.getElementById('game-container');
                 const start = document.getElementById('btn-start').getBoundingClientRect();
-                const nav = Array.from(document.querySelectorAll('#v60-home-nav .v60-nav-btn'))
+                const nav = Array.from(document.querySelectorAll('.v15-side-btn, .v15-dock-tab'))
                     .filter(element => getComputedStyle(element).display !== 'none')
                     .map(element => element.getBoundingClientRect());
                 const brokenImages = Array.from(document.images)

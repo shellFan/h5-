@@ -42,6 +42,8 @@ var ArtUI = {
             }
             var svgChallenge = '<svg class="v19-custom-nav-svg" viewBox="0 0 24 24"><path d="M5 19L19 5M14 5h5v5" stroke="#FBBF24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M19 19L5 5M10 5H5v5" stroke="#F87171" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="12" cy="12" r="3.2" fill="#FEF08A" stroke="#78350F" stroke-width="1.5"/></svg>';
             var svgCodex = '<svg class="v19-custom-nav-svg" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#0F294A" stroke="#38BDF8" stroke-width="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round"/><circle cx="16.5" cy="16.5" r="2.2" fill="#FBBF24"/></svg>';
+            // V17: 新手指南入口(触发静态 #btn-tutorial, 按钮本体在新版首页中隐藏)
+            var svgHelp = '<svg class="v19-custom-nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#0F294A" stroke="#FBBF24" stroke-width="2"/><path d="M9.6 9.2c.3-1.5 1.5-2.4 3-2.3 1.6.1 2.8 1.2 2.8 2.7 0 1.9-2.4 2.2-2.9 3.8" stroke="#FEF08A" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="12.4" cy="16.8" r="1.3" fill="#FBBF24"/></svg>';
             var hero = document.createElement('div');
             hero.className = 'art-home-hero v15-camp-stage';
             hero.innerHTML =
@@ -65,6 +67,7 @@ var ArtUI = {
                     '<button type="button" class="v15-side-btn" data-trigger="v60-btn-ach">' + this.icon('trophy') + '<span>成就</span></button>' +
                     '<button type="button" class="v15-side-btn" data-trigger="v60-btn-codex">' + svgCodex + '<span>图鉴</span></button>' +
                     '<button type="button" class="v15-side-btn" data-trigger="v60-btn-set">' + this.icon('settings') + '<span>设置</span></button>' +
+                    '<button type="button" class="v15-side-btn" data-trigger="btn-tutorial">' + svgHelp + '<span>指南</span></button>' +
                 '</div>';
             if (title) title.insertAdjacentElement('afterend', hero);
             hero.addEventListener('click', function(ev) {

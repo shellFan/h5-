@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-24T08:12:13.593Z",
+  "generatedAt": "2026-11-28T18:50:46.135Z",
   "environment": {
     "browser": "Microsoft Edge via playwright-core",
     "headless": true,
@@ -23,7 +23,7 @@
     {
       "name": "home installs interactive military UI with loaded raster assets",
       "ok": true,
-      "detail": "13 runtime UI images decoded",
+      "detail": "29 runtime UI images decoded",
       "kind": "natural"
     },
     {
@@ -89,7 +89,7 @@
     {
       "name": "shop opens through its real home button",
       "ok": true,
-      "detail": "5 upgrade rows",
+      "detail": "9 upgrade rows",
       "kind": "natural"
     },
     {
@@ -209,7 +209,7 @@
     {
       "name": "runtime has no page errors, 404s or failed asset requests",
       "ok": true,
-      "detail": "1170 requests observed",
+      "detail": "1299 requests observed",
       "kind": "acceptance"
     },
     {
@@ -221,13 +221,13 @@
     {
       "name": "H5 build excludes sources and contains runtime military assets",
       "ok": true,
-      "detail": "415 files",
+      "detail": "426 files",
       "kind": "acceptance"
     },
     {
       "name": "WeChat build excludes sources and preserves assets/game paths",
       "ok": true,
-      "detail": "182 files",
+      "detail": "191 files",
       "kind": "acceptance"
     }
   ],
@@ -238,7 +238,7 @@
     "httpErrors": []
   },
   "network": {
-    "requestCount": 1170
+    "requestCount": 1299
   },
   "screenshots": [
     "achievements-390x844.png",
