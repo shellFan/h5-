@@ -100,7 +100,7 @@ class GateSystem {
         // glass panels. Choose the nearest gate centre, never stack rewards.
         var rows = {};
         for (const candidate of this.gates) {
-            if (!candidate.model.visible || candidate.triggered || candidate.passed || squad.z > candidate.z + .2 || squad.z < candidate.z - .8) continue;
+            if (!candidate.model.visible || candidate.triggered || candidate.passed || squad.z > candidate.z + .35 || squad.z < candidate.z - 1.15) continue;
             var distance = Math.abs(squad.x - candidate.x);
             if (!rows[candidate.z] || distance < rows[candidate.z].distance) rows[candidate.z] = {gate:candidate,distance:distance};
         }
@@ -156,8 +156,8 @@ class GateSystem {
                 squad.targetX = damp(squad.targetX, g.x, CONFIG.MOVE.gateMagnetLambda, stepDt);
             }
 
-            // 穿门检测(V4.0: 窗口=门半宽+队伍半宽补偿, 与视觉区域一致)
-            if (!g.triggered && !g.passed && squad.z <= g.z + 0.2 && squad.z >= g.z - 0.8) {
+            // 穿门检测(V4.0: 窗口=门半宽+队伍半宽补偿, 与视觉区域一致; V19.2: 加宽Z容差防帧抖跳过)
+            if (!g.triggered && !g.passed && squad.z <= g.z + 0.35 && squad.z >= g.z - 1.15) {
                 if (rows[g.z] && rows[g.z].gate === g) {
                     g.triggered = true;
                     this.chosenRows.add(g.z);
@@ -215,7 +215,22 @@ class GateSystem {
         this.gates.splice(index, 1);
     }
 
-    /** V6.0: 解析技能门 — 每排3个不同技能, 重建门模型 (VNext: 只认op, 每局重随机) */
+    _disposeGateModel(model) {
+        if (!model) return;
+        this.scene.remove(model);
+        model.traverse(function(obj) {
+            if (obj.geometry) obj.geometry.dispose();
+            if (obj.material) {
+                var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                for (var mi = 0; mi < mats.length; mi++) {
+                    if (mats[mi].map) mats[mi].map.dispose();
+                    mats[mi].dispose();
+                }
+            }
+        });
+    }
+
+    /** V6.0: 解析技能门 — 每排3个不同技能, 重建门模型 (V19.2修复: 重建后必须恢复 position(x,0,z), 修复第6关/第2/4关技能门落到原点(0,0,0)导致缺门!) */
     resolveSkillGates(squad) {
         if (typeof Skills === 'undefined') return;
         var rebuilt = [];
@@ -233,9 +248,10 @@ class GateSystem {
                     members[ci].data.value = 30;
                     members[ci].data.label = '+30%';
                     members[ci].data.style = 'epic';
-                    this.scene.remove(members[ci].model);
+                    this._disposeGateModel(members[ci].model);
                     members[ci].model = V42Art.createGateModel(members[ci].data, CONFIG.LANE_WIDTH * 0.9);
                     this._applyMilitaryPalette(members[ci].model, members[ci].data);
+                    members[ci].model.position.set(members[ci].x, 0, members[ci].z);
                     this.scene.add(members[ci].model);
                     members[ci].triggered = false;
                     members[ci].passed = false;
@@ -249,9 +265,10 @@ class GateSystem {
                 members[m].data.value = id;
                 // V11.2: 门标签带技能品质(普通/稀有/史诗)
                 members[m].data.label = def.icon + ' ' + def.name + '[' + Skills.qualityName(id) + ']' + (lv > 0 ? ' Lv' + (lv + 1) : '');
-                this.scene.remove(members[m].model);
+                this._disposeGateModel(members[m].model);
                 members[m].model = V42Art.createGateModel(members[m].data, CONFIG.LANE_WIDTH * 0.9);
                 this._applyMilitaryPalette(members[m].model, members[m].data);
+                members[m].model.position.set(members[m].x, 0, members[m].z);
                 this.scene.add(members[m].model);
                 members[m].triggered = false;
                 members[m].passed = false;
@@ -263,9 +280,10 @@ class GateSystem {
                 members[r].data.value = 30;
                 members[r].data.label = '+30%';
                 members[r].data.style = 'epic';
-                this.scene.remove(members[r].model);
+                this._disposeGateModel(members[r].model);
                 members[r].model = V42Art.createGateModel(members[r].data, CONFIG.LANE_WIDTH * 0.9);
                 this._applyMilitaryPalette(members[r].model, members[r].data);
+                members[r].model.position.set(members[r].x, 0, members[r].z);
                 this.scene.add(members[r].model);
                 members[r].triggered = false;
                 members[r].passed = false;

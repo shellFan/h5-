@@ -225,7 +225,13 @@ class Enemy {
                 this._spreadX = clamp((this._homeX / 3.2) * 1.35, -1.45, 1.45);
             }
             const behind = this._returningToFront;
-            const spd = this.cfg.speed * (this.speedMul || 1) * (frozen ? 0.3 : 1) * (behind ? 2.5 : 1);
+            // V19.2: 远距离接敌加速(dist > 14m 时保证慢速怪快速进入交战区, 避免玩家停在门前干等慢怪爬行!)
+            var baseSpd = this.cfg.speed * (this.speedMul || 1);
+            if (!behind && !frozen && dist > 14) {
+                var minCloseSpd = this.isBoss ? 2.2 : 3.4;
+                if (baseSpd < minCloseSpd) baseSpd = minCloseSpd;
+            }
+            const spd = baseSpd * (frozen ? 0.35 : 1) * (behind ? 2.5 : 1);
             if (behind) this.z = Math.max(squad.z - attackDist, this.z - spd * dt);
             else this.z = BattleKinematics.enemyApproachZ(this.z, spd, dt);
             var desiredX = this._homeX + Math.sin(time * 1.4 + this.phase) * 0.18;

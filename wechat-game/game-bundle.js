@@ -1,5 +1,5 @@
 // ===== game-bundle.js (V12 微信小游戏构建产物: 单一模块作用域, 源脚本按 index.html 顺序拼接) =====
-// 生成: tools/build-wechat.js @ 2026-11-29T01:06:05.722Z
+// 生成: tools/build-wechat.js @ 2026-12-01T11:10:15.325Z
 // 代码与 H5 完全同源; 平台差异收敛于入口 game.js
 /* ==== index.html 内联脚本(BootProgress/错误横幅, H5 中先于业务脚本执行 — 保序) ==== */
 
@@ -2292,12 +2292,12 @@ const CONFIG = {
     ENEMY_HP_MULTIPLIER: [0.84, 0.96, 1.12, 1.32, 1.52, 1.72, 1.92, 2.10, 2.28, 2.45],
 
 
-    // 射击 (V15-GAMEPLAY-004: 适度下调初始射速 2.2→1.75 降低前期DPS, 增强"快冲过来又险险顶住"的紧迫爽感)
-    BULLET_SPEED: 28,
+    // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
+    BULLET_SPEED: 32,
     BULLET_DAMAGE_BASE: 1,
     BULLET_FIRE_RATE_BASE: 1.75, // 每秒每兵射击次数
     BULLET_MAX_VISIBLE: 120,    // 最大可见弹道数
-    BULLET_RANGE: 18,           // 子弹射程
+    BULLET_RANGE: 28,           // 子弹射程(覆盖屏幕视野内全部来袭怪)
 
     // 僵尸属性 (V18.0 商业版校准: 1人起步下不造血牛怪, 以密度/混编/机制制造压迫感)
     ZOMBIE: {
@@ -4029,62 +4029,64 @@ var SoldierClass = {
 // 8种武器 × 5级升级 × 进化路线。战斗效果真实注入 combat.js。
 // 配置集中: WEAPON_DEFS / EVOLUTION_DEFS。应用: WeaponSystem。
 
+// V19.2 商业数值重平衡: 消除狙击/火箭8倍、散弹7倍导致"升级武器后随便通关"的数值崩坏,
+// 每把武器拥有差异化战术定位(单点/穿透/扇形/慢速重炮/控场), 升级曲线平滑克制(+12%~+58%)。
 var WEAPON_DEFS = {
     rifle: {
         name: '标准步枪', icon: '🔫', type: 'single',
-        desc: '稳定单体伤害',
+        desc: '均衡稳定的单体火力',
         unlockCondition: null,
-        levels: [{ dmg: 1 }, { dmg: 1.3 }, { dmg: 1.6 }, { dmg: 2 }, { dmg: 2.5 }],
-        effect: function(lv) { return { dmgMul: [1, 1.3, 1.6, 2, 2.5][lv] }; }
+        levels: [{ dmg: 1 }, { dmg: 1.12 }, { dmg: 1.25 }, { dmg: 1.4 }, { dmg: 1.58 }],
+        effect: function(lv) { return { dmgMul: [1, 1.12, 1.25, 1.4, 1.58][lv] }; }
     },
     shotgun: {
         name: '散弹枪', icon: '💥', type: 'spread',
-        desc: '多发弹丸扇形范围',
+        desc: '多发扇形压制(克制怪群)',
         unlockCondition: { type: 'clear', level: 1 },
-        levels: [{ pellets: 3, dmg: 0.5 }, { pellets: 4, dmg: 0.6 }, { pellets: 5, dmg: 0.7 }, { pellets: 6, dmg: 0.8 }, { pellets: 7, dmg: 1 }],
-        effect: function(lv) { return { pellets: [3,4,5,6,7][lv], dmgMul: [0.5,0.6,0.7,0.8,1][lv] }; }
+        levels: [{ pellets: 2, dmg: 0.52 }, { pellets: 3, dmg: 0.44 }, { pellets: 3, dmg: 0.50 }, { pellets: 4, dmg: 0.45 }, { pellets: 5, dmg: 0.42 }],
+        effect: function(lv) { return { pellets: [2,3,3,4,5][lv], dmgMul: [0.52,0.44,0.50,0.45,0.42][lv] }; }
     },
     sniper: {
         name: '狙击枪', icon: '🎯', type: 'pierce',
-        desc: '高伤害+穿透1',
+        desc: '慢射速高穿甲(直线破盾)',
         unlockCondition: { type: 'clear', level: 1 },
-        levels: [{ dmg: 3, pierce: 1 }, { dmg: 4, pierce: 1 }, { dmg: 5, pierce: 2 }, { dmg: 6, pierce: 2 }, { dmg: 8, pierce: 3 }],
-        effect: function(lv) { return { dmgMul: [3,4,5,6,8][lv], pierceBonus: [1,1,2,2,3][lv] }; }
+        levels: [{ dmg: 1.45, pierce: 1 }, { dmg: 1.65, pierce: 1 }, { dmg: 1.85, pierce: 2 }, { dmg: 2.1, pierce: 2 }, { dmg: 2.35, pierce: 3 }],
+        effect: function(lv) { return { dmgMul: [1.45,1.65,1.85,2.1,2.35][lv], rateMul: 0.65, pierceBonus: [1,1,2,2,3][lv] }; }
     },
     mg: {
         name: '机枪', icon: '🌀', type: 'rapid',
-        desc: '射速×2.5',
+        desc: '高射速持续火力压制',
         unlockCondition: { type: 'clear', level: 2 },
-        levels: [{ rateMul: 2 }, { rateMul: 2.3 }, { rateMul: 2.6 }, { rateMul: 2.9 }, { rateMul: 3.2 }],
-        effect: function(lv) { return { rateMul: [2,2.3,2.6,2.9,3.2][lv], dmgMul: 0.55 }; }
+        levels: [{ rateMul: 1.45 }, { rateMul: 1.6 }, { rateMul: 1.75 }, { rateMul: 1.9 }, { rateMul: 2.1 }],
+        effect: function(lv) { return { rateMul: [1.45,1.6,1.75,1.9,2.1][lv], dmgMul: 0.68 }; }
     },
     flamethrower: {
         name: '火焰喷射器', icon: '🔥', type: 'cone',
-        desc: '持续范围燃烧',
+        desc: '范围持续灼烧怪潮',
         unlockCondition: { type: 'clear', level: 3 },
-        levels: [{ dmg: 0.8, radius: 1.2 }, { dmg: 1, radius: 1.4 }, { dmg: 1.2, radius: 1.6 }, { dmg: 1.5, radius: 1.8 }, { dmg: 1.8, radius: 2 }],
-        effect: function(lv) { return { dmgMul: [0.8,1,1.2,1.5,1.8][lv], radius: [1.2,1.4,1.6,1.8,2][lv] }; }
+        levels: [{ dmg: 0.75, radius: 1.1 }, { dmg: 0.88, radius: 1.25 }, { dmg: 1.02, radius: 1.4 }, { dmg: 1.18, radius: 1.55 }, { dmg: 1.35, radius: 1.7 }],
+        effect: function(lv) { return { dmgMul: [0.75,0.88,1.02,1.18,1.35][lv], radius: [1.1,1.25,1.4,1.55,1.7][lv] }; }
     },
     rocket: {
         name: '火箭炮', icon: '🚀', type: 'explosive',
-        desc: '范围爆炸伤害',
+        desc: '慢装填范围爆破轰炸',
         unlockCondition: { type: 'clear', level: 3 },
-        levels: [{ dmg: 3, radius: 1.5 }, { dmg: 4, radius: 1.7 }, { dmg: 5, radius: 2 }, { dmg: 6, radius: 2.2 }, { dmg: 8, radius: 2.5 }],
-        effect: function(lv) { return { dmgMul: [3,4,5,6,8][lv], radius: [1.5,1.7,2,2.2,2.5][lv] }; }
+        levels: [{ dmg: 1.55, radius: 1.3 }, { dmg: 1.78, radius: 1.45 }, { dmg: 2.02, radius: 1.6 }, { dmg: 2.28, radius: 1.8 }, { dmg: 2.55, radius: 2.0 }],
+        effect: function(lv) { return { dmgMul: [1.55,1.78,2.02,2.28,2.55][lv], rateMul: 0.55, radius: [1.3,1.45,1.6,1.8,2.0][lv] }; }
     },
     freeze: {
         name: '冰冻枪', icon: '❄️', type: 'freeze',
-        desc: '命中减速+冻结',
+        desc: '命中减速控场',
         unlockCondition: { type: 'clear', level: 4 },
-        levels: [{ slow: .4 }, { slow: .5 }, { slow: .6 }, { slow: .7 }, { slow: .8 }],
-        effect: function(lv) { return { slowMul: [0.4,0.5,0.6,0.7,0.8][lv], dmgMul: 0.8 }; }
+        levels: [{ slow: .35 }, { slow: .42 }, { slow: .5 }, { slow: .58 }, { slow: .65 }],
+        effect: function(lv) { return { slowMul: [0.35,0.42,0.5,0.58,0.65][lv], dmgMul: [0.78,0.88,0.98,1.1,1.22][lv] }; }
     },
     tesla: {
         name: '电磁枪', icon: '⚡', type: 'chain',
-        desc: '连锁闪电攻击',
+        desc: '连锁电弧清群怪',
         unlockCondition: { type: 'clear', level: 4 },
-        levels: [{ chain: 2 }, { chain: 3 }, { chain: 4 }, { chain: 5 }, { chain: 6 }],
-        effect: function(lv) { return { chain: [2,3,4,5,6][lv], dmgMul: 0.7 }; }
+        levels: [{ chain: 2 }, { chain: 2 }, { chain: 3 }, { chain: 3 }, { chain: 4 }],
+        effect: function(lv) { return { chain: [2,2,3,3,4][lv], dmgMul: [0.68,0.76,0.85,0.94,1.05][lv] }; }
     }
 };
 
@@ -4092,51 +4094,51 @@ var EVOLUTION_DEFS = {
     storm_mg: {
         base: 'mg', req: { rapid: 2 },
         name: '风暴机枪', icon: '🌪️',
-        desc: '射速×4 + 双弹道',
-        effect: { rateMul: 4, dmgMul: 0.6, dualLane: true }
+        desc: '高射速 + 双弹道压制',
+        effect: { rateMul: 2.3, dmgMul: 0.52, dualLane: true }
     },
     hell_rocket: {
         base: 'rocket', req: { explosive: 2 },
         name: '地狱火箭', icon: '🌋',
-        desc: '爆炸半径×2 + 持续燃烧',
-        effect: { dmgMul: 4, radius: 3.5, burn: true }
+        desc: '大范围爆破 + 持续燃烧',
+        effect: { dmgMul: 2.75, rateMul: 0.58, radius: 2.4, burn: true }
     },
     arctic_pierce: {
         base: 'freeze', req: { pierce: 2 },
         name: '极寒穿透炮', icon: '🧊',
-        desc: '冰冻+穿透3+伤害提升',
-        effect: { slowMul: 0.8, pierceBonus: 3, dmgMul: 1.5 }
+        desc: '强效冰冻 + 穿透2',
+        effect: { slowMul: 0.7, pierceBonus: 2, dmgMul: 1.32 }
     },
     thunder_chain: {
         base: 'tesla', req: { crit: 2 },
         name: '雷霆链式炮', icon: '⚡',
-        desc: '连锁+暴击率+15%',
-        effect: { chain: 8, critBonus: 0.15, dmgMul: 1 }
+        desc: '5链电弧 + 暴击+12%',
+        effect: { chain: 5, critBonus: 0.12, dmgMul: 1.12 }
     },
     // ===== V11.3: 补齐步枪/散弹/狙击/火焰四条进化 =====
     twin_rifle: {
         base: 'rifle', req: { pierce: 1 },
         name: '双管步枪', icon: '🔫',
-        desc: '伤害×2.8 + 射速×1.15',
-        effect: { dmgMul: 2.8, rateMul: 1.15 }
+        desc: '伤害×1.75 + 射速×1.12',
+        effect: { dmgMul: 1.75, rateMul: 1.12 }
     },
     storm_shotgun: {
         base: 'shotgun', req: { pierce: 1 },
         name: '散弹风暴', icon: '🌪️',
-        desc: '弹丸+2 + 伤害×1.4',
-        effect: { pellets: 2, dmgMul: 1.4 }
+        desc: '5发扇形弹丸 + 伤害提升',
+        effect: { pellets: 5, dmgMul: 0.5 }
     },
     phantom_sniper: {
         base: 'sniper', req: { crit: 2 },
         name: '幻影狙击', icon: '👁️',
-        desc: '暴击率+20% + 穿透+2',
-        effect: { critBonus: 0.2, pierceBonus: 2, dmgMul: 1.3 }
+        desc: '暴击率+20% + 穿透3',
+        effect: { critBonus: 0.2, pierceBonus: 3, dmgMul: 2.55, rateMul: 0.7 }
     },
     inferno_thrower: {
         base: 'flamethrower', req: { crit: 2 },
         name: '炼狱喷射', icon: '🌋',
-        desc: '范围+0.8 + 伤害×1.6',
-        effect: { radius: 2.8, dmgMul: 1.6 }
+        desc: '灼烧范围2.1 + 伤害×1.55',
+        effect: { radius: 2.1, dmgMul: 1.55 }
     }
 };
 
@@ -4188,7 +4190,7 @@ var WeaponSystem = {
     },
     upgradeCost: function(profile) {
         var lv = this.level(profile);
-        return [200, 400, 700, 1100, 1600][lv] || null;
+        return [300, 650, 1150, 1800, 2600][lv] || null;
     },
     upgrade: function(profile) {
         var cost = this.upgradeCost(profile);
@@ -16454,9 +16456,12 @@ class Squad {
         });
     }
 
-    /** 应用状态门效果 (V3.3: 完整Buff体系) */
+    /** 应用状态门效果 (V3.3: 完整Buff体系; V19.2: 技能门清晰反馈 + 满级Buff自动转输出+1防选门无效) */
     applyGate(gate, effects) {
         var added = 0;
+        var convertedToDmg = false;
+        var appliedSkillDef = null;
+        var appliedSkillLv = 0;
         if (gate.op === 'add') {
             added = gate.value;
             this.setCount(this.count + gate.value);
@@ -16465,8 +16470,15 @@ class Squad {
             added = Math.max(1, Math.floor(this.count * gate.value / 100));
             this.setCount(this.count + added);
         } else if (gate.op === 'skill') {
-            // V6.0: 肉鸽技能门 — 技能升层, 立即生效
-            if (typeof Skills !== 'undefined') Skills.apply(this, gate.value);
+            // V6.0: 肉鸽技能门 — 技能升层, 立即生效; V19.2: 若意外未解析('roll')则兜底加伤害
+            if (typeof Skills !== 'undefined' && typeof SKILL_DEFS !== 'undefined' && SKILL_DEFS[gate.value]) {
+                Skills.apply(this, gate.value);
+                appliedSkillDef = SKILL_DEFS[gate.value];
+                appliedSkillLv = (this._skills && this._skills[gate.value]) || 1;
+            } else {
+                this.damageBuff = Math.min(99, this.damageBuff + 1);
+                convertedToDmg = true;
+            }
             added = 0;
         } else if (gate.op === 'nuke') {
             // V5.1: 史诗门 全屏爆炸 — 由 Game 在下帧对所有场上怪结算(this.nukePending)
@@ -16486,19 +16498,47 @@ class Squad {
             this.damageBuff = Math.min(99, this.damageBuff + 2);
             added = -lost;
         } else if (gate.op === 'buff') {
+            var beforeRate = this.getFireRate();
             switch (gate.value) {
                 case 'damage':  this.damageBuff = Math.min(99, this.damageBuff + 1); break;
-                case 'damage2': this.damageBuff = Math.min(99, this.damageBuff + 2); break; // V5.1: 固定+2(旧×2易数值失控)
-                case 'firerate10': this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.1); break; // V5.1: +10%档
-                case 'firerate': this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.2); break;
-                case 'pierce':  this.pierce = Math.min(3, this.pierce + 1); break;
-                case 'crit':    this.critChance = Math.min(0.5, this.critChance + 0.05); break; // V5.1: +5%档
-                case 'crit2':   this.critChance = Math.min(0.5, this.critChance + 0.1); break;
-                case 'freeze':  this.freezeStacks = Math.min(2, this.freezeStacks + 1); break;
-                case 'vamp':    this.vampStacks = Math.min(2, this.vampStacks + 1); break;
-                case 'explosive': this.explosive = Math.min(2, (this.explosive || 0) + 1); break; // V5.1: 命中溅射
-                case 'chain':   this.chain = Math.min(2, (this.chain || 0) + 1); break;           // V5.1: 连锁闪电
-                case 'arsenal': // V5.1 史诗: 本局军备强化包
+                case 'damage2': this.damageBuff = Math.min(99, this.damageBuff + 2); break;
+                case 'firerate10':
+                    if (this.fireRateBuff >= 0.5 || beforeRate >= 2.99) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.1);
+                    break;
+                case 'firerate':
+                    if (this.fireRateBuff >= 0.5 || beforeRate >= 2.99) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.2);
+                    break;
+                case 'pierce':
+                    if (this.pierce >= 3) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.pierce = Math.min(3, this.pierce + 1);
+                    break;
+                case 'crit':
+                    if (this.critChance >= 0.5) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.critChance = Math.min(0.5, this.critChance + 0.05);
+                    break;
+                case 'crit2':
+                    if (this.critChance >= 0.5) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.critChance = Math.min(0.5, this.critChance + 0.1);
+                    break;
+                case 'freeze':
+                    if (this.freezeStacks >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.freezeStacks = Math.min(2, this.freezeStacks + 1);
+                    break;
+                case 'vamp':
+                    if (this.vampStacks >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.vampStacks = Math.min(2, this.vampStacks + 1);
+                    break;
+                case 'explosive':
+                    if ((this.explosive || 0) >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.explosive = Math.min(2, (this.explosive || 0) + 1);
+                    break;
+                case 'chain':
+                    if ((this.chain || 0) >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.chain = Math.min(2, (this.chain || 0) + 1);
+                    break;
+                case 'arsenal':
                     this.damageBuff = Math.min(99, this.damageBuff + 2);
                     this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.2);
                     this.critChance = Math.min(0.5, this.critChance + 0.1);
@@ -16523,21 +16563,32 @@ class Squad {
             } else if (added < 0) {
                 effects.floatText(this.x, 1.6, this.z, String(added), '#FF5B58', true);
             }
-            // Buff文字(按类型配色)
-            if (isBuff || isRisk) {
+            // V19.2: 技能门穿门即时反馈(原实现完全无文字无粒子!)
+            if (appliedSkillDef) {
+                effects.floatText(this.x, 1.9, this.z, appliedSkillDef.icon + ' ' + appliedSkillDef.name + ' Lv.' + appliedSkillLv, '#38BDF8', true);
+                effects.burst(this.x, 0.7, this.z, 0x38BDF8, 12, 3.4, 0.55);
+            } else if (convertedToDmg) {
+                effects.floatText(this.x, 1.8, this.z, '满级转化 · 输出+1', '#FFE66D', true);
+                effects.burst(this.x, 0.6, this.z, 0xFFE66D, 10, 3, 0.5);
+            } else if (isBuff || isRisk) {
                 var texts = {
-                    damage:  ['输出+1', '#FFE66D'],
-                    damage2: ['输出+2', '#FFE66D'],
-                    firerate:['射速+20%', '#66D68F'],
-                    pierce:  ['穿透+1', '#75DFFF'],
-                    crit:    ['暴击+5%', '#FFC247'],
-                    freeze:  ['冰冻弹', '#9AD8FF'],
-                    vamp:    ['吸血', '#66D68F'],
-                    risk:    ['输出+2', '#FF5B58']
+                    damage:     ['输出+1', '#FFE66D'],
+                    damage2:    ['输出+2', '#FFE66D'],
+                    firerate10: ['射速+10%', '#66D68F'],
+                    firerate:   ['射速+20%', '#66D68F'],
+                    pierce:     ['穿透+1', '#75DFFF'],
+                    crit:       ['暴击+5%', '#FFC247'],
+                    crit2:      ['暴击+10%', '#FFC247'],
+                    freeze:     ['冰冻弹', '#9AD8FF'],
+                    vamp:       ['吸血', '#66D68F'],
+                    explosive:  ['爆炸弹', '#FF9C47'],
+                    chain:      ['连锁闪电', '#66D9FF'],
+                    arsenal:    ['军备强化!', '#FFC247'],
+                    risk:       ['输出+2', '#FF5B58']
                 };
                 var t = texts[gate.value] || ['BUFF', '#A14DFF'];
                 effects.floatText(this.x, 1.7, this.z, t[0], t[1], true);
-                var burstCol = gate.value === 'crit' ? 0xFFC247 :
+                var burstCol = (gate.value === 'crit' || gate.value === 'crit2') ? 0xFFC247 :
                     gate.value === 'freeze' ? 0x9AD8FF :
                     gate.value === 'vamp' ? 0x66D68F : 0xA14DFF;
                 effects.burst(this.x, 0.6, this.z, burstCol, 10, 3, 0.5);
@@ -16844,7 +16895,7 @@ class GateSystem {
         // glass panels. Choose the nearest gate centre, never stack rewards.
         var rows = {};
         for (const candidate of this.gates) {
-            if (!candidate.model.visible || candidate.triggered || candidate.passed || squad.z > candidate.z + .2 || squad.z < candidate.z - .8) continue;
+            if (!candidate.model.visible || candidate.triggered || candidate.passed || squad.z > candidate.z + .35 || squad.z < candidate.z - 1.15) continue;
             var distance = Math.abs(squad.x - candidate.x);
             if (!rows[candidate.z] || distance < rows[candidate.z].distance) rows[candidate.z] = {gate:candidate,distance:distance};
         }
@@ -16900,8 +16951,8 @@ class GateSystem {
                 squad.targetX = damp(squad.targetX, g.x, CONFIG.MOVE.gateMagnetLambda, stepDt);
             }
 
-            // 穿门检测(V4.0: 窗口=门半宽+队伍半宽补偿, 与视觉区域一致)
-            if (!g.triggered && !g.passed && squad.z <= g.z + 0.2 && squad.z >= g.z - 0.8) {
+            // 穿门检测(V4.0: 窗口=门半宽+队伍半宽补偿, 与视觉区域一致; V19.2: 加宽Z容差防帧抖跳过)
+            if (!g.triggered && !g.passed && squad.z <= g.z + 0.35 && squad.z >= g.z - 1.15) {
                 if (rows[g.z] && rows[g.z].gate === g) {
                     g.triggered = true;
                     this.chosenRows.add(g.z);
@@ -16959,7 +17010,22 @@ class GateSystem {
         this.gates.splice(index, 1);
     }
 
-    /** V6.0: 解析技能门 — 每排3个不同技能, 重建门模型 (VNext: 只认op, 每局重随机) */
+    _disposeGateModel(model) {
+        if (!model) return;
+        this.scene.remove(model);
+        model.traverse(function(obj) {
+            if (obj.geometry) obj.geometry.dispose();
+            if (obj.material) {
+                var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                for (var mi = 0; mi < mats.length; mi++) {
+                    if (mats[mi].map) mats[mi].map.dispose();
+                    mats[mi].dispose();
+                }
+            }
+        });
+    }
+
+    /** V6.0: 解析技能门 — 每排3个不同技能, 重建门模型 (V19.2修复: 重建后必须恢复 position(x,0,z), 修复第6关/第2/4关技能门落到原点(0,0,0)导致缺门!) */
     resolveSkillGates(squad) {
         if (typeof Skills === 'undefined') return;
         var rebuilt = [];
@@ -16977,9 +17043,10 @@ class GateSystem {
                     members[ci].data.value = 30;
                     members[ci].data.label = '+30%';
                     members[ci].data.style = 'epic';
-                    this.scene.remove(members[ci].model);
+                    this._disposeGateModel(members[ci].model);
                     members[ci].model = V42Art.createGateModel(members[ci].data, CONFIG.LANE_WIDTH * 0.9);
                     this._applyMilitaryPalette(members[ci].model, members[ci].data);
+                    members[ci].model.position.set(members[ci].x, 0, members[ci].z);
                     this.scene.add(members[ci].model);
                     members[ci].triggered = false;
                     members[ci].passed = false;
@@ -16993,9 +17060,10 @@ class GateSystem {
                 members[m].data.value = id;
                 // V11.2: 门标签带技能品质(普通/稀有/史诗)
                 members[m].data.label = def.icon + ' ' + def.name + '[' + Skills.qualityName(id) + ']' + (lv > 0 ? ' Lv' + (lv + 1) : '');
-                this.scene.remove(members[m].model);
+                this._disposeGateModel(members[m].model);
                 members[m].model = V42Art.createGateModel(members[m].data, CONFIG.LANE_WIDTH * 0.9);
                 this._applyMilitaryPalette(members[m].model, members[m].data);
+                members[m].model.position.set(members[m].x, 0, members[m].z);
                 this.scene.add(members[m].model);
                 members[m].triggered = false;
                 members[m].passed = false;
@@ -17007,9 +17075,10 @@ class GateSystem {
                 members[r].data.value = 30;
                 members[r].data.label = '+30%';
                 members[r].data.style = 'epic';
-                this.scene.remove(members[r].model);
+                this._disposeGateModel(members[r].model);
                 members[r].model = V42Art.createGateModel(members[r].data, CONFIG.LANE_WIDTH * 0.9);
                 this._applyMilitaryPalette(members[r].model, members[r].data);
+                members[r].model.position.set(members[r].x, 0, members[r].z);
                 this.scene.add(members[r].model);
                 members[r].triggered = false;
                 members[r].passed = false;
@@ -17427,7 +17496,13 @@ class Enemy {
                 this._spreadX = clamp((this._homeX / 3.2) * 1.35, -1.45, 1.45);
             }
             const behind = this._returningToFront;
-            const spd = this.cfg.speed * (this.speedMul || 1) * (frozen ? 0.3 : 1) * (behind ? 2.5 : 1);
+            // V19.2: 远距离接敌加速(dist > 14m 时保证慢速怪快速进入交战区, 避免玩家停在门前干等慢怪爬行!)
+            var baseSpd = this.cfg.speed * (this.speedMul || 1);
+            if (!behind && !frozen && dist > 14) {
+                var minCloseSpd = this.isBoss ? 2.2 : 3.4;
+                if (baseSpd < minCloseSpd) baseSpd = minCloseSpd;
+            }
+            const spd = baseSpd * (frozen ? 0.35 : 1) * (behind ? 2.5 : 1);
             if (behind) this.z = Math.max(squad.z - attackDist, this.z - spd * dt);
             else this.z = BattleKinematics.enemyApproachZ(this.z, spd, dt);
             var desiredX = this._homeX + Math.sin(time * 1.4 + this.phase) * 0.18;
@@ -18016,7 +18091,18 @@ class CombatSystem {
     update(dt, squad, enemyManager, energyCore) {
         this._squad = squad; // V3.3: 供_fire读取穿透层数
         // === 射击逻辑 ===
+        // V19.2: 仅当射程内存在可攻击目标(敌兵/Boss/能源核心)时才开火, 彻底消除无怪空打与子弹飞一段空气消失的问题
+        var hasTargetInRange = false;
         if (squad.count > 0 && squad.alive) {
+            if (enemyManager.boss && enemyManager.boss.alive && (squad.z - enemyManager.boss.z) <= CONFIG.BULLET_RANGE + 2) {
+                hasTargetInRange = true;
+            } else if (energyCore && energyCore.alive && (squad.z - energyCore.z) >= -0.5 && (squad.z - energyCore.z) <= CONFIG.BULLET_RANGE) {
+                hasTargetInRange = true;
+            } else if (enemyManager.getNearest(squad.x, squad.z, CONFIG.BULLET_RANGE)) {
+                hasTargetInRange = true;
+            }
+        }
+        if (squad.count > 0 && squad.alive && hasTargetInRange) {
             this.fireTimer -= dt;
             if (this.fireTimer <= 0) {
                 var count = squad.count;
@@ -18333,7 +18419,7 @@ class CombatSystem {
         else if (isCrit) mesh.scale.set(0.36, 2.65, 1);
         else mesh.scale.set(0.25, 2.0, 1);
         this.bullets.push({
-            mesh: mesh, damage: decorative ? 0 : damage, life: decorative ? 0.85 : 1.2,
+            mesh: mesh, damage: decorative ? 0 : damage, life: decorative ? 1.05 : 1.35,
             decorative: !!decorative,
             target: target || null,
             color: this._tracerColor(),

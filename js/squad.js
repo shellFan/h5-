@@ -271,9 +271,12 @@ class Squad {
         });
     }
 
-    /** 应用状态门效果 (V3.3: 完整Buff体系) */
+    /** 应用状态门效果 (V3.3: 完整Buff体系; V19.2: 技能门清晰反馈 + 满级Buff自动转输出+1防选门无效) */
     applyGate(gate, effects) {
         var added = 0;
+        var convertedToDmg = false;
+        var appliedSkillDef = null;
+        var appliedSkillLv = 0;
         if (gate.op === 'add') {
             added = gate.value;
             this.setCount(this.count + gate.value);
@@ -282,8 +285,15 @@ class Squad {
             added = Math.max(1, Math.floor(this.count * gate.value / 100));
             this.setCount(this.count + added);
         } else if (gate.op === 'skill') {
-            // V6.0: 肉鸽技能门 — 技能升层, 立即生效
-            if (typeof Skills !== 'undefined') Skills.apply(this, gate.value);
+            // V6.0: 肉鸽技能门 — 技能升层, 立即生效; V19.2: 若意外未解析('roll')则兜底加伤害
+            if (typeof Skills !== 'undefined' && typeof SKILL_DEFS !== 'undefined' && SKILL_DEFS[gate.value]) {
+                Skills.apply(this, gate.value);
+                appliedSkillDef = SKILL_DEFS[gate.value];
+                appliedSkillLv = (this._skills && this._skills[gate.value]) || 1;
+            } else {
+                this.damageBuff = Math.min(99, this.damageBuff + 1);
+                convertedToDmg = true;
+            }
             added = 0;
         } else if (gate.op === 'nuke') {
             // V5.1: 史诗门 全屏爆炸 — 由 Game 在下帧对所有场上怪结算(this.nukePending)
@@ -303,19 +313,47 @@ class Squad {
             this.damageBuff = Math.min(99, this.damageBuff + 2);
             added = -lost;
         } else if (gate.op === 'buff') {
+            var beforeRate = this.getFireRate();
             switch (gate.value) {
                 case 'damage':  this.damageBuff = Math.min(99, this.damageBuff + 1); break;
-                case 'damage2': this.damageBuff = Math.min(99, this.damageBuff + 2); break; // V5.1: 固定+2(旧×2易数值失控)
-                case 'firerate10': this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.1); break; // V5.1: +10%档
-                case 'firerate': this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.2); break;
-                case 'pierce':  this.pierce = Math.min(3, this.pierce + 1); break;
-                case 'crit':    this.critChance = Math.min(0.5, this.critChance + 0.05); break; // V5.1: +5%档
-                case 'crit2':   this.critChance = Math.min(0.5, this.critChance + 0.1); break;
-                case 'freeze':  this.freezeStacks = Math.min(2, this.freezeStacks + 1); break;
-                case 'vamp':    this.vampStacks = Math.min(2, this.vampStacks + 1); break;
-                case 'explosive': this.explosive = Math.min(2, (this.explosive || 0) + 1); break; // V5.1: 命中溅射
-                case 'chain':   this.chain = Math.min(2, (this.chain || 0) + 1); break;           // V5.1: 连锁闪电
-                case 'arsenal': // V5.1 史诗: 本局军备强化包
+                case 'damage2': this.damageBuff = Math.min(99, this.damageBuff + 2); break;
+                case 'firerate10':
+                    if (this.fireRateBuff >= 0.5 || beforeRate >= 2.99) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.1);
+                    break;
+                case 'firerate':
+                    if (this.fireRateBuff >= 0.5 || beforeRate >= 2.99) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.2);
+                    break;
+                case 'pierce':
+                    if (this.pierce >= 3) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.pierce = Math.min(3, this.pierce + 1);
+                    break;
+                case 'crit':
+                    if (this.critChance >= 0.5) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.critChance = Math.min(0.5, this.critChance + 0.05);
+                    break;
+                case 'crit2':
+                    if (this.critChance >= 0.5) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.critChance = Math.min(0.5, this.critChance + 0.1);
+                    break;
+                case 'freeze':
+                    if (this.freezeStacks >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.freezeStacks = Math.min(2, this.freezeStacks + 1);
+                    break;
+                case 'vamp':
+                    if (this.vampStacks >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.vampStacks = Math.min(2, this.vampStacks + 1);
+                    break;
+                case 'explosive':
+                    if ((this.explosive || 0) >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.explosive = Math.min(2, (this.explosive || 0) + 1);
+                    break;
+                case 'chain':
+                    if ((this.chain || 0) >= 2) { this.damageBuff = Math.min(99, this.damageBuff + 1); convertedToDmg = true; }
+                    else this.chain = Math.min(2, (this.chain || 0) + 1);
+                    break;
+                case 'arsenal':
                     this.damageBuff = Math.min(99, this.damageBuff + 2);
                     this.fireRateBuff = Math.min(0.5, this.fireRateBuff + 0.2);
                     this.critChance = Math.min(0.5, this.critChance + 0.1);
@@ -340,21 +378,32 @@ class Squad {
             } else if (added < 0) {
                 effects.floatText(this.x, 1.6, this.z, String(added), '#FF5B58', true);
             }
-            // Buff文字(按类型配色)
-            if (isBuff || isRisk) {
+            // V19.2: 技能门穿门即时反馈(原实现完全无文字无粒子!)
+            if (appliedSkillDef) {
+                effects.floatText(this.x, 1.9, this.z, appliedSkillDef.icon + ' ' + appliedSkillDef.name + ' Lv.' + appliedSkillLv, '#38BDF8', true);
+                effects.burst(this.x, 0.7, this.z, 0x38BDF8, 12, 3.4, 0.55);
+            } else if (convertedToDmg) {
+                effects.floatText(this.x, 1.8, this.z, '满级转化 · 输出+1', '#FFE66D', true);
+                effects.burst(this.x, 0.6, this.z, 0xFFE66D, 10, 3, 0.5);
+            } else if (isBuff || isRisk) {
                 var texts = {
-                    damage:  ['输出+1', '#FFE66D'],
-                    damage2: ['输出+2', '#FFE66D'],
-                    firerate:['射速+20%', '#66D68F'],
-                    pierce:  ['穿透+1', '#75DFFF'],
-                    crit:    ['暴击+5%', '#FFC247'],
-                    freeze:  ['冰冻弹', '#9AD8FF'],
-                    vamp:    ['吸血', '#66D68F'],
-                    risk:    ['输出+2', '#FF5B58']
+                    damage:     ['输出+1', '#FFE66D'],
+                    damage2:    ['输出+2', '#FFE66D'],
+                    firerate10: ['射速+10%', '#66D68F'],
+                    firerate:   ['射速+20%', '#66D68F'],
+                    pierce:     ['穿透+1', '#75DFFF'],
+                    crit:       ['暴击+5%', '#FFC247'],
+                    crit2:      ['暴击+10%', '#FFC247'],
+                    freeze:     ['冰冻弹', '#9AD8FF'],
+                    vamp:       ['吸血', '#66D68F'],
+                    explosive:  ['爆炸弹', '#FF9C47'],
+                    chain:      ['连锁闪电', '#66D9FF'],
+                    arsenal:    ['军备强化!', '#FFC247'],
+                    risk:       ['输出+2', '#FF5B58']
                 };
                 var t = texts[gate.value] || ['BUFF', '#A14DFF'];
                 effects.floatText(this.x, 1.7, this.z, t[0], t[1], true);
-                var burstCol = gate.value === 'crit' ? 0xFFC247 :
+                var burstCol = (gate.value === 'crit' || gate.value === 'crit2') ? 0xFFC247 :
                     gate.value === 'freeze' ? 0x9AD8FF :
                     gate.value === 'vamp' ? 0x66D68F : 0xA14DFF;
                 effects.burst(this.x, 0.6, this.z, burstCol, 10, 3, 0.5);

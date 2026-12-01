@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-29T01:06:06.591Z",
+  "generatedAt": "2026-12-01T11:10:15.481Z",
   "note": "微信小游戏资源清单(构建生成); P0=首局必需, P1=当前关卡, P2=Boss/后续, P3=装饰",
-  "totalSize": 7636333,
+  "totalSize": 7730547,
   "files": [
     {
       "path": "art/characters/energy_portrait.png",
@@ -34,6 +34,14 @@
       "priority": "P3",
       "role": "other",
       "sha1": "f563c2b3357e"
+    },
+    {
+      "path": "art/characters/shotgun_portrait.png",
+      "package": "art",
+      "size": 72721,
+      "priority": "P3",
+      "role": "other",
+      "sha1": "67f3021596b9"
     },
     {
       "path": "art/characters/smg_portrait.png",
@@ -374,10 +382,10 @@
     {
       "path": "art/weapons/shotgun.png",
       "package": "art",
-      "size": 11509,
+      "size": 33002,
       "priority": "P3",
       "role": "other",
-      "sha1": "5d8eb56f345f"
+      "sha1": "e8749d083285"
     },
     {
       "path": "art/weapons/smg.png",

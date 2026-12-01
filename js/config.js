@@ -153,12 +153,12 @@ const CONFIG = {
     ENEMY_HP_MULTIPLIER: [0.84, 0.96, 1.12, 1.32, 1.52, 1.72, 1.92, 2.10, 2.28, 2.45],
 
 
-    // 射击 (V15-GAMEPLAY-004: 适度下调初始射速 2.2→1.75 降低前期DPS, 增强"快冲过来又险险顶住"的紧迫爽感)
-    BULLET_SPEED: 28,
+    // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
+    BULLET_SPEED: 32,
     BULLET_DAMAGE_BASE: 1,
     BULLET_FIRE_RATE_BASE: 1.75, // 每秒每兵射击次数
     BULLET_MAX_VISIBLE: 120,    // 最大可见弹道数
-    BULLET_RANGE: 18,           // 子弹射程
+    BULLET_RANGE: 28,           // 子弹射程(覆盖屏幕视野内全部来袭怪)
 
     // 僵尸属性 (V18.0 商业版校准: 1人起步下不造血牛怪, 以密度/混编/机制制造压迫感)
     ZOMBIE: {

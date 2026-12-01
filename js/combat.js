@@ -99,7 +99,18 @@ class CombatSystem {
     update(dt, squad, enemyManager, energyCore) {
         this._squad = squad; // V3.3: 供_fire读取穿透层数
         // === 射击逻辑 ===
+        // V19.2: 仅当射程内存在可攻击目标(敌兵/Boss/能源核心)时才开火, 彻底消除无怪空打与子弹飞一段空气消失的问题
+        var hasTargetInRange = false;
         if (squad.count > 0 && squad.alive) {
+            if (enemyManager.boss && enemyManager.boss.alive && (squad.z - enemyManager.boss.z) <= CONFIG.BULLET_RANGE + 2) {
+                hasTargetInRange = true;
+            } else if (energyCore && energyCore.alive && (squad.z - energyCore.z) >= -0.5 && (squad.z - energyCore.z) <= CONFIG.BULLET_RANGE) {
+                hasTargetInRange = true;
+            } else if (enemyManager.getNearest(squad.x, squad.z, CONFIG.BULLET_RANGE)) {
+                hasTargetInRange = true;
+            }
+        }
+        if (squad.count > 0 && squad.alive && hasTargetInRange) {
             this.fireTimer -= dt;
             if (this.fireTimer <= 0) {
                 var count = squad.count;
@@ -416,7 +427,7 @@ class CombatSystem {
         else if (isCrit) mesh.scale.set(0.36, 2.65, 1);
         else mesh.scale.set(0.25, 2.0, 1);
         this.bullets.push({
-            mesh: mesh, damage: decorative ? 0 : damage, life: decorative ? 0.85 : 1.2,
+            mesh: mesh, damage: decorative ? 0 : damage, life: decorative ? 1.05 : 1.35,
             decorative: !!decorative,
             target: target || null,
             color: this._tracerColor(),
