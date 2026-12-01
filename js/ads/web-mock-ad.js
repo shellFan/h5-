@@ -70,14 +70,14 @@ class WebMockAdService extends AdService {
         el.style.cssText = 'position:absolute;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(22,38,66,0.94),rgba(8,14,26,0.98));backdrop-filter:blur(6px);color:#F8FAFC;font-family:sans-serif;';
         el.innerHTML =
             '<div style="width:min(334px,88vw);padding:20px 18px 18px;border-radius:20px;background:linear-gradient(170deg,#182844 0%,#0E192D 65%,#091120 100%);border:2px solid #38BDF8;box-shadow:0 8px 0 #050B14,0 20px 48px rgba(0,0,0,0.78),inset 0 1px 0 rgba(186,230,253,0.35);text-align:center;">' +
-            '<div style="display:inline-block;padding:3px 11px;border-radius:99px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.55);font-size:10.5px;font-weight:900;color:#7DD3FC;letter-spacing:1.4px;margin-bottom:10px;">EMERGENCY RESCUE · 战地紧急救援</div>' +
+            '<div id="mock-ad-badge" style="display:inline-block;padding:3px 11px;border-radius:99px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.55);font-size:10.5px;font-weight:900;color:#7DD3FC;letter-spacing:1.4px;margin-bottom:10px;">EMERGENCY RESCUE · 战地紧急救援</div>' +
             '<div style="width:100%;height:78px;border-radius:14px;background:radial-gradient(circle at 50% 60%,rgba(34,211,238,0.28),rgba(12,24,46,0.92));border:1.5px solid rgba(56,189,248,0.38);display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px;box-shadow:inset 0 0 18px rgba(56,189,248,0.18);">' +
                 '<svg viewBox="0 0 64 64" width="58" height="58"><defs><linearGradient id="v19sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient></defs>' +
                 '<path d="M12 22c0-11 9-17 20-17s20 6 20 17H12z" fill="url(#v19sh)" stroke="#BAE6FD" stroke-width="2"/>' +
                 '<path d="M14 22l12 14M50 22L38 36M32 22v14" stroke="#7DD3FC" stroke-width="1.8"/>' +
                 '<rect x="20" y="36" width="24" height="20" rx="5" fill="#1E293B" stroke="#FBBF24" stroke-width="2.2"/>' +
                 '<path d="M32 41v10M27 46h10" stroke="#4ADE80" stroke-width="3.4" stroke-linecap="round"/></svg>' +
-                '<div style="text-align:left;"><div style="font-size:18px;font-weight:900;color:#FFF7D6;text-shadow:0 2px 4px rgba(0,0,0,0.6);">呼叫特种空降支援</div><div style="font-size:11.5px;color:#7DD3FC;font-weight:700;margin-top:2px;">直升机空投兵力 · 全屏震退清场</div></div>' +
+                '<div style="text-align:left;"><div id="mock-ad-title" style="font-size:18px;font-weight:900;color:#FFF7D6;text-shadow:0 2px 4px rgba(0,0,0,0.6);">呼叫特种空降支援</div><div id="mock-ad-sub" style="font-size:11.5px;color:#7DD3FC;font-weight:700;margin-top:2px;">直升机空投兵力 · 全屏震退清场</div></div>' +
             '</div>' +
             '<div id="mock-ad-timer" style="font-size:38px;font-weight:900;color:#FBBF24;margin-bottom:6px;">3</div>' +
             '<div id="mock-ad-tip" style="margin-bottom:16px;"></div>' +
@@ -87,6 +87,9 @@ class WebMockAdService extends AdService {
             '</div></div>';
         (document.getElementById('game-container') || document.body).appendChild(el);
         this._overlay = el;
+        this._badgeEl = el.querySelector('#mock-ad-badge');
+        this._titleEl = el.querySelector('#mock-ad-title');
+        this._subEl = el.querySelector('#mock-ad-sub');
         this._timerEl = el.querySelector('#mock-ad-timer');
         this._tipEl = el.querySelector('#mock-ad-tip');
         this._finishBtn = el.querySelector('#mock-ad-finish');
@@ -143,15 +146,38 @@ class WebMockAdService extends AdService {
             }, 600);
         } else {
             this._timerEl.style.display = 'none';
-            var peakN = (typeof window !== 'undefined' && window.__game && window.__game.maxCount) ? window.__game.maxCount : 6;
-            var revN = Math.max(1, Math.min(12, Math.ceil(peakN * 0.4)));
-            this._tipEl.innerHTML =
-                '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
-                    '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#4ADE80;">+' + revN + '人</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">恢复兵力</div></div>' +
-                    '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#38BDF8;">3秒</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">无敌护盾</div></div>' +
-                    '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#FBBF24;">清场</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">震退近敌</div></div>' +
-                '</div>' +
-                '<div style="font-size:11px;color:#FBBF24;font-weight:700;">本局剩余 1 次救援机会 · 开发模式可直接跳过</div>';
+            var pl = opts && opts.placement;
+            if (pl === 'weapon_trial') {
+                var tEvo = (typeof window !== 'undefined' && window.__game && window.__game.getOfferedTrialWeapon) ? window.__game.getOfferedTrialWeapon() : null;
+                var wName = (tEvo && tEvo.name) || '顶级进化神武';
+                if (this._badgeEl) this._badgeEl.textContent = 'TACTICAL TRIAL · 神武限时试用';
+                if (this._titleEl) this._titleEl.textContent = '免费试用 · ' + wName;
+                if (this._subEl) this._subEl.textContent = (tEvo && tEvo.desc) || '满阶进化火力 · 仅本局战斗生效';
+                this._tipEl.innerHTML =
+                    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#FBBF24;">进化版</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">顶级神武</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#38BDF8;">单局</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">立即可用</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#4ADE80;">清场</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">割草爽感</div></div>' +
+                    '</div>' +
+                    '<div style="font-size:11px;color:#FBBF24;font-weight:700;">仅本局生效 · 开发模式可直接跳过广告领取</div>';
+                this._finishBtn.textContent = '🔥 跳过广告 · 立即激活试用';
+                this._closeBtn.textContent = '暂不试用 · 返回首页';
+            } else {
+                var peakN = (typeof window !== 'undefined' && window.__game && window.__game.maxCount) ? window.__game.maxCount : 6;
+                var revN = Math.max(1, Math.min(12, Math.ceil(peakN * 0.4)));
+                if (this._badgeEl) this._badgeEl.textContent = 'EMERGENCY RESCUE · 战地紧急救援';
+                if (this._titleEl) this._titleEl.textContent = '呼叫特种空降支援';
+                if (this._subEl) this._subEl.textContent = '直升机空投兵力 · 全屏震退清场';
+                this._tipEl.innerHTML =
+                    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#4ADE80;">+' + revN + '人</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">恢复兵力</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#38BDF8;">3秒</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">无敌护盾</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#FBBF24;">清场</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">震退近敌</div></div>' +
+                    '</div>' +
+                    '<div style="font-size:11px;color:#FBBF24;font-weight:700;">本局剩余 1 次救援机会 · 开发模式可直接跳过</div>';
+                this._finishBtn.textContent = '⚡ 跳过广告 · 立即复活';
+                this._closeBtn.textContent = '放弃救援 · 返回结算';
+            }
             this._finishBtn.style.visibility = 'visible';
             this._closeBtn.style.visibility = 'visible';
         }

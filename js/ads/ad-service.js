@@ -25,7 +25,8 @@ var AdPlacement = {
     REVIVE:        'revive',         // 4.1 复活
     DOUBLE_REWARD: 'double_reward',  // 4.2 双倍结算
     REFRESH_GATES: 'refresh_gates',  // 4.3 状态门刷新
-    FREE_SUPPLY:    'free_supply'    // V5.1 每日免费补给
+    FREE_SUPPLY:   'free_supply',    // V5.1 每日免费补给
+    WEAPON_TRIAL:  'weapon_trial'    // V19.4 战前试用顶级进化神武(单局有效)
 };
 
 /**

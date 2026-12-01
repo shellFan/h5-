@@ -95,6 +95,21 @@ var ArtUI = {
                     '</div>' +
                     '<button type="button" class="v15-stage-map-btn" id="v15-stage-map-open">' + this.icon('chest') + '<span>战区</span></button>';
                 start.insertAdjacentElement('beforebegin', stageBar);
+                // V19.4: 战前高转化激励广告入口 — 本局免费试用顶级进化神武 (仅单局生效, 不永久解锁)
+                if (!document.getElementById('v19-trial-weapon-btn')) {
+                    var trialBtn = document.createElement('button');
+                    trialBtn.type = 'button';
+                    trialBtn.id = 'v19-trial-weapon-btn';
+                    trialBtn.className = 'v19-trial-pill';
+                    trialBtn.innerHTML = '<span class="v19-trial-tag">试用</span><span id="v19-trial-label">看广告 · 本局免费试用【地狱火箭】</span>';
+                    trialBtn.onclick = function() {
+                        if (self._game && self._game.requestTrialWeapon) self._game.requestTrialWeapon();
+                    };
+                    start.insertAdjacentElement('beforebegin', trialBtn);
+                    setTimeout(function() {
+                        if (self._game && self._game._syncTrialWeaponUI) self._game._syncTrialWeaponUI();
+                    }, 160);
+                }
 
                 var syncStageLabel = function() {
                     var sel = document.querySelector('#level-select button.selected');

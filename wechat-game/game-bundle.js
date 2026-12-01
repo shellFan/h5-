@@ -1,5 +1,5 @@
 // ===== game-bundle.js (V12 微信小游戏构建产物: 单一模块作用域, 源脚本按 index.html 顺序拼接) =====
-// 生成: tools/build-wechat.js @ 2026-12-01T11:18:25.039Z
+// 生成: tools/build-wechat.js @ 2026-12-01T11:28:18.071Z
 // 代码与 H5 完全同源; 平台差异收敛于入口 game.js
 /* ==== index.html 内联脚本(BootProgress/错误横幅, H5 中先于业务脚本执行 — 保序) ==== */
 
@@ -969,6 +969,21 @@ var ArtUI = {
                     '</div>' +
                     '<button type="button" class="v15-stage-map-btn" id="v15-stage-map-open">' + this.icon('chest') + '<span>战区</span></button>';
                 start.insertAdjacentElement('beforebegin', stageBar);
+                // V19.4: 战前高转化激励广告入口 — 本局免费试用顶级进化神武 (仅单局生效, 不永久解锁)
+                if (!document.getElementById('v19-trial-weapon-btn')) {
+                    var trialBtn = document.createElement('button');
+                    trialBtn.type = 'button';
+                    trialBtn.id = 'v19-trial-weapon-btn';
+                    trialBtn.className = 'v19-trial-pill';
+                    trialBtn.innerHTML = '<span class="v19-trial-tag">试用</span><span id="v19-trial-label">看广告 · 本局免费试用【地狱火箭】</span>';
+                    trialBtn.onclick = function() {
+                        if (self._game && self._game.requestTrialWeapon) self._game.requestTrialWeapon();
+                    };
+                    start.insertAdjacentElement('beforebegin', trialBtn);
+                    setTimeout(function() {
+                        if (self._game && self._game._syncTrialWeaponUI) self._game._syncTrialWeaponUI();
+                    }, 160);
+                }
 
                 var syncStageLabel = function() {
                     var sel = document.querySelector('#level-select button.selected');
@@ -2289,8 +2304,8 @@ const CONFIG = {
     ENEMY_LATE_WAVE_MULTIPLIER: 2.5,
     ENEMY_MAX_ALIVE_MULTIPLIER: 2.8,
     ENEMY_ALIVE_TARGET_MULTIPLIER: 2.6,
-    // V19.3.1: 适配6.5×高密尸潮的关卡HP倍率 (L1单怪脆爽割草+保留真实翻车风险)
-    ENEMY_HP_MULTIPLIER: [0.51, 0.74, 0.86, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
+    // V19.4: 商业前3关平滑留存曲线 (L1爽过80% -> L2 1阶险胜65-85% -> L3 2阶稳过 -> L4-L10 100%)
+    ENEMY_HP_MULTIPLIER: [0.51, 0.46, 0.68, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
 
 
     // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
@@ -2413,27 +2428,27 @@ const LEVELS = [
         rewardCoins: 80,
         segments: [
             { type: 'gates', z: -8, gates: [
-                { lane: 0, op: 'add', value: 3, label: '+3' },
-                { lane: 1, op: 'add', value: 2, label: '+2' },
-                { lane: 2, op: 'add', value: 1, label: '+1' }
+                { lane: 0, op: 'add', value: 4, label: '+4' },
+                { lane: 1, op: 'add', value: 3, label: '+3' },
+                { lane: 2, op: 'add', value: 2, label: '+2' }
             ]},
-            { type: 'wave', z: -20, enemies: [ { type: 'fast', count: 32 }, { type: 'normal', count: 28 } ] },
+            { type: 'wave', z: -20, enemies: [ { type: 'fast', count: 14 }, { type: 'normal', count: 14 } ] },
             { type: 'gates', z: -34, gates: [
                 { lane: 0, op: 'skill', value: 'roll' },
                 { lane: 1, op: 'skill', value: 'roll' },
                 { lane: 2, op: 'skill', value: 'roll' }
             ]},
-            { type: 'wave', z: -46, enemies: [ { type: 'fast', count: 44 }, { type: 'normal', count: 30 }, { type: 'flanker', count: 8 } ] },
+            { type: 'wave', z: -46, enemies: [ { type: 'fast', count: 16 }, { type: 'normal', count: 14 }, { type: 'flanker', count: 4 } ] },
             { type: 'gates', z: -60, gates: [
                 { lane: 0, op: 'buff', value: 'firerate', label: '射速+10%' },
-                { lane: 1, op: 'add', value: 3, label: '+3' },
+                { lane: 1, op: 'add', value: 6, label: '+6' },
                 { lane: 2, op: 'buff', value: 'damage', label: '输出+1' }
             ]},
-            { type: 'wave', z: -72, enemies: [ { type: 'fast', count: 56 }, { type: 'normal', count: 30 }, { type: 'shield', count: 10 }, { type: 'flanker', count: 10 }, { type: 'spitter', count: 8 } ] },
-            { type: 'wave', z: -86, enemies: [ { type: 'fast', count: 20 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 6 }, { type: 'flanker', count: 4 } ] },
-            // V16.2-GAMEPLAY-005: L2后半段齐聚6种怪(含远程酸液怪+抛物线投弹怪+路边伏击怪)
-            { type: 'wave', z: -93, enemies: [ { type: 'normal', count: 24 }, { type: 'fast', count: 12 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 4 } ] },
-            { type: 'wave', z: -99, enemies: [ { type: 'normal', count: 20 }, { type: 'fast', count: 10 }, { type: 'shield', count: 6 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 4 } ] }
+            { type: 'wave', z: -72, enemies: [ { type: 'fast', count: 16 }, { type: 'normal', count: 14 }, { type: 'shield', count: 3 }, { type: 'flanker', count: 4 }, { type: 'spitter', count: 3 } ] },
+            { type: 'wave', z: -86, enemies: [ { type: 'fast', count: 12 }, { type: 'spitter', count: 3 }, { type: 'thrower', count: 3 }, { type: 'flanker', count: 3 } ] },
+            // V19.4: L2后半段齐聚6种怪(平滑衔接L1, 实机×6.5约1000+怪满屏割草且1阶养成可稳定通关)
+            { type: 'wave', z: -93, enemies: [ { type: 'normal', count: 12 }, { type: 'fast', count: 8 }, { type: 'spitter', count: 3 }, { type: 'thrower', count: 2 }, { type: 'flanker', count: 3 } ] },
+            { type: 'wave', z: -99, enemies: [ { type: 'normal', count: 10 }, { type: 'fast', count: 8 }, { type: 'shield', count: 3 }, { type: 'spitter', count: 3 }, { type: 'thrower', count: 2 }, { type: 'flanker', count: 2 } ] }
         ]
     },
     // ============ 第3关 盾牌军团 (总怪78, 破防思路) ============
@@ -2449,24 +2464,24 @@ const LEVELS = [
                 { lane: 1, op: 'add', value: 3, label: '+3' },
                 { lane: 2, op: 'add', value: 2, label: '+2' }
             ]},
-            { type: 'wave', z: -22, enemies: [ { type: 'shield', count: 24 }, { type: 'normal', count: 48 } ] },
+            { type: 'wave', z: -22, enemies: [ { type: 'shield', count: 10 }, { type: 'normal', count: 24 } ] },
             { type: 'gates', z: -36, gates: [
                 { lane: 0, op: 'buff', value: 'pierce', label: '穿透+1' },
-                { lane: 1, op: 'add', value: 4, label: '+4' },
+                { lane: 1, op: 'add', value: 5, label: '+5' },
                 { lane: 2, op: 'buff', value: 'firerate', label: '射速+10%' }
             ]},
-            { type: 'wave', z: -50, enemies: [ { type: 'shield', count: 42 }, { type: 'fast', count: 40 } ] },
+            { type: 'wave', z: -50, enemies: [ { type: 'shield', count: 14 }, { type: 'fast', count: 22 } ] },
             { type: 'gates', z: -64, gates: [
                 { lane: 0, op: 'buff', value: 'damage2', label: '输出+2' },
                 { lane: 1, op: 'buff', value: 'crit2', label: '暴击+10%' },
                 { lane: 2, op: 'buff', value: 'freeze', label: '冰冻弹' }
             ]},
-            { type: 'wave', z: -78, enemies: [ { type: 'shield', count: 32 }, { type: 'normal', count: 48 }, { type: 'spitter', count: 14 }, { type: 'thrower', count: 8 }, { type: 'flanker', count: 12 } ] },
-            { type: 'wave', z: -94, enemies: [ { type: 'shield', count: 22 }, { type: 'normal', count: 40 }, { type: 'spitter', count: 16 }, { type: 'thrower', count: 8 }, { type: 'flanker', count: 8 } ] },
-            { type: 'wave', z: -108, enemies: [ { type: 'shield', count: 35 }, { type: 'fast', count: 29 }, { type: 'flanker', count: 8 }, { type: 'thrower', count: 6 } ] },
-            // V15-GAMEPLAY-002 / V16.2: 全程铺满L3后半段混编尸潮
-            { type: 'wave', z: -114, enemies: [ { type: 'normal', count: 26 }, { type: 'fast', count: 12 }, { type: 'split', count: 8 }, { type: 'flanker', count: 8 }, { type: 'thrower', count: 6 } ] },
-            { type: 'wave', z: -118, enemies: [ { type: 'normal', count: 24 }, { type: 'fast', count: 12 }, { type: 'shield', count: 10 }, { type: 'thrower', count: 6 }, { type: 'flanker', count: 4 } ] }
+            { type: 'wave', z: -78, enemies: [ { type: 'shield', count: 12 }, { type: 'normal', count: 22 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 6 } ] },
+            { type: 'wave', z: -94, enemies: [ { type: 'shield', count: 10 }, { type: 'normal', count: 20 }, { type: 'spitter', count: 7 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 5 } ] },
+            { type: 'wave', z: -108, enemies: [ { type: 'shield', count: 12 }, { type: 'fast', count: 16 }, { type: 'flanker', count: 5 }, { type: 'thrower', count: 4 } ] },
+            // V19.4: L3后半段盾牌混编尸潮 (实机×6.5约1550+怪, 2阶养成稳过且无养成有明显压力)
+            { type: 'wave', z: -114, enemies: [ { type: 'normal', count: 16 }, { type: 'fast', count: 10 }, { type: 'split', count: 6 }, { type: 'flanker', count: 5 }, { type: 'thrower', count: 4 } ] },
+            { type: 'wave', z: -118, enemies: [ { type: 'normal', count: 14 }, { type: 'fast', count: 8 }, { type: 'shield', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 4 } ] }
         ]
     },
     // ============ 第4关 变异尸潮 (总怪96, 组合压力) ============
@@ -18294,10 +18309,18 @@ class CombatSystem {
                                 last = best;
                             }
                         }
-                        // 暴击/击杀反馈
+                        // 暴击/击杀反馈 + V19.4 击杀金色爆币粒子与 Boss 赏金喷泉
                         if (died) {
                             if (b.crit) {
                                 this.effects.floatText(e.x, 1.2, e.z, '暴击!', '#FF4444', true);
+                            }
+                            if (this.effects) {
+                                var coinSparks = e.isBoss ? 26 : (e.type === 'elite' ? 10 : (e.type === 'thrower' || e.type === 'spitter' ? 6 : 3));
+                                this.effects.burst(e.x, 0.85, e.z, 0xFFD24C, coinSparks, e.isBoss ? 5.8 : 2.8, e.isBoss ? 0.8 : 0.36);
+                                if (e.isBoss) {
+                                    this.effects.shockwave(e.x, 0.08, e.z, 0xFFD24C);
+                                    this.effects.floatText(e.x, 2.2, e.z, '💰 BOSS赏金爆发!', '#FFD24C', true);
+                                }
                             }
                             // V3.3: 吸血 — 击杀按层数概率回复1人
                             if (squad.vampStacks > 0 && squad.count > 0 && squad.count < squad._maxLimit()) {
@@ -19468,7 +19491,8 @@ var AdPlacement = {
     REVIVE:        'revive',         // 4.1 复活
     DOUBLE_REWARD: 'double_reward',  // 4.2 双倍结算
     REFRESH_GATES: 'refresh_gates',  // 4.3 状态门刷新
-    FREE_SUPPLY:    'free_supply'    // V5.1 每日免费补给
+    FREE_SUPPLY:   'free_supply',    // V5.1 每日免费补给
+    WEAPON_TRIAL:  'weapon_trial'    // V19.4 战前试用顶级进化神武(单局有效)
 };
 
 /**
@@ -19726,14 +19750,14 @@ class WebMockAdService extends AdService {
         el.style.cssText = 'position:absolute;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,rgba(22,38,66,0.94),rgba(8,14,26,0.98));backdrop-filter:blur(6px);color:#F8FAFC;font-family:sans-serif;';
         el.innerHTML =
             '<div style="width:min(334px,88vw);padding:20px 18px 18px;border-radius:20px;background:linear-gradient(170deg,#182844 0%,#0E192D 65%,#091120 100%);border:2px solid #38BDF8;box-shadow:0 8px 0 #050B14,0 20px 48px rgba(0,0,0,0.78),inset 0 1px 0 rgba(186,230,253,0.35);text-align:center;">' +
-            '<div style="display:inline-block;padding:3px 11px;border-radius:99px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.55);font-size:10.5px;font-weight:900;color:#7DD3FC;letter-spacing:1.4px;margin-bottom:10px;">EMERGENCY RESCUE · 战地紧急救援</div>' +
+            '<div id="mock-ad-badge" style="display:inline-block;padding:3px 11px;border-radius:99px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.55);font-size:10.5px;font-weight:900;color:#7DD3FC;letter-spacing:1.4px;margin-bottom:10px;">EMERGENCY RESCUE · 战地紧急救援</div>' +
             '<div style="width:100%;height:78px;border-radius:14px;background:radial-gradient(circle at 50% 60%,rgba(34,211,238,0.28),rgba(12,24,46,0.92));border:1.5px solid rgba(56,189,248,0.38);display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px;box-shadow:inset 0 0 18px rgba(56,189,248,0.18);">' +
                 '<svg viewBox="0 0 64 64" width="58" height="58"><defs><linearGradient id="v19sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38BDF8"/><stop offset="1" stop-color="#0284C7"/></linearGradient></defs>' +
                 '<path d="M12 22c0-11 9-17 20-17s20 6 20 17H12z" fill="url(#v19sh)" stroke="#BAE6FD" stroke-width="2"/>' +
                 '<path d="M14 22l12 14M50 22L38 36M32 22v14" stroke="#7DD3FC" stroke-width="1.8"/>' +
                 '<rect x="20" y="36" width="24" height="20" rx="5" fill="#1E293B" stroke="#FBBF24" stroke-width="2.2"/>' +
                 '<path d="M32 41v10M27 46h10" stroke="#4ADE80" stroke-width="3.4" stroke-linecap="round"/></svg>' +
-                '<div style="text-align:left;"><div style="font-size:18px;font-weight:900;color:#FFF7D6;text-shadow:0 2px 4px rgba(0,0,0,0.6);">呼叫特种空降支援</div><div style="font-size:11.5px;color:#7DD3FC;font-weight:700;margin-top:2px;">直升机空投兵力 · 全屏震退清场</div></div>' +
+                '<div style="text-align:left;"><div id="mock-ad-title" style="font-size:18px;font-weight:900;color:#FFF7D6;text-shadow:0 2px 4px rgba(0,0,0,0.6);">呼叫特种空降支援</div><div id="mock-ad-sub" style="font-size:11.5px;color:#7DD3FC;font-weight:700;margin-top:2px;">直升机空投兵力 · 全屏震退清场</div></div>' +
             '</div>' +
             '<div id="mock-ad-timer" style="font-size:38px;font-weight:900;color:#FBBF24;margin-bottom:6px;">3</div>' +
             '<div id="mock-ad-tip" style="margin-bottom:16px;"></div>' +
@@ -19743,6 +19767,9 @@ class WebMockAdService extends AdService {
             '</div></div>';
         (document.getElementById('game-container') || document.body).appendChild(el);
         this._overlay = el;
+        this._badgeEl = el.querySelector('#mock-ad-badge');
+        this._titleEl = el.querySelector('#mock-ad-title');
+        this._subEl = el.querySelector('#mock-ad-sub');
         this._timerEl = el.querySelector('#mock-ad-timer');
         this._tipEl = el.querySelector('#mock-ad-tip');
         this._finishBtn = el.querySelector('#mock-ad-finish');
@@ -19799,15 +19826,38 @@ class WebMockAdService extends AdService {
             }, 600);
         } else {
             this._timerEl.style.display = 'none';
-            var peakN = (typeof window !== 'undefined' && window.__game && window.__game.maxCount) ? window.__game.maxCount : 6;
-            var revN = Math.max(1, Math.min(12, Math.ceil(peakN * 0.4)));
-            this._tipEl.innerHTML =
-                '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
-                    '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#4ADE80;">+' + revN + '人</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">恢复兵力</div></div>' +
-                    '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#38BDF8;">3秒</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">无敌护盾</div></div>' +
-                    '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#FBBF24;">清场</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">震退近敌</div></div>' +
-                '</div>' +
-                '<div style="font-size:11px;color:#FBBF24;font-weight:700;">本局剩余 1 次救援机会 · 开发模式可直接跳过</div>';
+            var pl = opts && opts.placement;
+            if (pl === 'weapon_trial') {
+                var tEvo = (typeof window !== 'undefined' && window.__game && window.__game.getOfferedTrialWeapon) ? window.__game.getOfferedTrialWeapon() : null;
+                var wName = (tEvo && tEvo.name) || '顶级进化神武';
+                if (this._badgeEl) this._badgeEl.textContent = 'TACTICAL TRIAL · 神武限时试用';
+                if (this._titleEl) this._titleEl.textContent = '免费试用 · ' + wName;
+                if (this._subEl) this._subEl.textContent = (tEvo && tEvo.desc) || '满阶进化火力 · 仅本局战斗生效';
+                this._tipEl.innerHTML =
+                    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#FBBF24;">进化版</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">顶级神武</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#38BDF8;">单局</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">立即可用</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#4ADE80;">清场</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">割草爽感</div></div>' +
+                    '</div>' +
+                    '<div style="font-size:11px;color:#FBBF24;font-weight:700;">仅本局生效 · 开发模式可直接跳过广告领取</div>';
+                this._finishBtn.textContent = '🔥 跳过广告 · 立即激活试用';
+                this._closeBtn.textContent = '暂不试用 · 返回首页';
+            } else {
+                var peakN = (typeof window !== 'undefined' && window.__game && window.__game.maxCount) ? window.__game.maxCount : 6;
+                var revN = Math.max(1, Math.min(12, Math.ceil(peakN * 0.4)));
+                if (this._badgeEl) this._badgeEl.textContent = 'EMERGENCY RESCUE · 战地紧急救援';
+                if (this._titleEl) this._titleEl.textContent = '呼叫特种空降支援';
+                if (this._subEl) this._subEl.textContent = '直升机空投兵力 · 全屏震退清场';
+                this._tipEl.innerHTML =
+                    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#4ADE80;">+' + revN + '人</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">恢复兵力</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#38BDF8;">3秒</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">无敌护盾</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:16px;font-weight:900;color:#FBBF24;">清场</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">震退近敌</div></div>' +
+                    '</div>' +
+                    '<div style="font-size:11px;color:#FBBF24;font-weight:700;">本局剩余 1 次救援机会 · 开发模式可直接跳过</div>';
+                this._finishBtn.textContent = '⚡ 跳过广告 · 立即复活';
+                this._closeBtn.textContent = '放弃救援 · 返回结算';
+            }
             this._finishBtn.style.visibility = 'visible';
             this._closeBtn.style.visibility = 'visible';
         }
@@ -20188,6 +20238,12 @@ class GameAdCoordinator {
     /** V5.1 每日免费补给(首页按钮): 随机人数/伤害/射速补给 → 下一局生效 */
     requestFreeSupply() {
         return this._showAndGrant(AdPlacement.FREE_SUPPLY, function() {});
+    }
+
+    /** V19.4 战前激励视频试用进化神武(单局有效, 绝不永久解锁) */
+    requestWeaponTrial() {
+        if (!this.canShowAds()) return Promise.resolve(false);
+        return this._showAndGrant(AdPlacement.WEAPON_TRIAL || 'weapon_trial', function() {});
     }
 
     /** 4.3 状态门刷新(战斗中按钮) */
@@ -20776,6 +20832,49 @@ class Game {
             this.effects.burst(this.squad.x, 1.0, this.squad.z, 0x75DFFF, 20, 4.8, 0.55);
         }
         this._sfx('win');
+    }
+
+    /** V19.4: 获取当前轮换推荐的战前试用顶级进化神武 */
+    getOfferedTrialWeapon() {
+        var pool = ['hell_rocket', 'storm_mg', 'phantom_sniper', 'thunder_chain'];
+        var evoId = this._trialWeaponEvoId || pool[(this._trialRotateIdx || 0) % pool.length];
+        var def = (typeof EVOLUTION_DEFS !== 'undefined' && EVOLUTION_DEFS[evoId]) || null;
+        return def ? { id: evoId, name: def.name, icon: def.icon, desc: def.desc } : null;
+    }
+
+    /** V19.4: 同步首页战前神武试用按钮显示 */
+    _syncTrialWeaponUI() {
+        var btn = document.getElementById('v19-trial-weapon-btn');
+        if (!btn) return;
+        var canAd = !!(this.adCoord && this.adCoord.canShowAds && this.adCoord.canShowAds());
+        btn.classList.toggle('hidden', !canAd);
+        if (!canAd) return;
+        var offer = this.getOfferedTrialWeapon();
+        var lbl = document.getElementById('v19-trial-label');
+        var tag = btn.querySelector('.v19-trial-tag');
+        var active = !!this._trialWeaponEvoId;
+        btn.classList.toggle('active', active);
+        if (tag) tag.textContent = active ? '已激活' : '试用';
+        if (lbl && offer) {
+            lbl.textContent = active
+                ? ('本局已装备神武【' + offer.name + '】')
+                : ('看广告 · 本局免费试用【' + offer.name + '】');
+        }
+    }
+
+    /** V19.4: 点击战前试用神武 → 激励视频完成回调激活单局试用 */
+    requestTrialWeapon() {
+        var self = this;
+        if (this._trialWeaponEvoId) return;
+        if (!this.adCoord || !this.adCoord.requestWeaponTrial) return;
+        var offer = this.getOfferedTrialWeapon();
+        if (!offer) return;
+        this.adCoord.requestWeaponTrial().then(function(granted) {
+            if (!granted) return;
+            self._trialWeaponEvoId = offer.id;
+            self._sfx('win');
+            self._syncTrialWeaponUI();
+        });
     }
 
     /** V3.4: 双倍结算(胜利界面按钮 → 激励视频) */
@@ -21761,8 +21860,26 @@ class Game {
                 if (recLv >= 2 && this.squad.grantMedicalShield) this.squad.grantMedicalShield(Math.min(2, Math.floor(recLv / 2)), 12);
                 this.squad.pierce = Math.min(3, this.shop.pierceBonus(this.profile));
             }
-            // V8.0: 武器+科技战斗属性
+            // V8.0: 武器+科技战斗属性; V19.4: 若玩家通过战前激励广告激活了单局神武试用, 仅覆盖本局属性(绝不写入存档)
             this._weaponStats = (typeof WeaponSystem !== 'undefined' && this.profile) ? WeaponSystem.stats(this.profile) : {};
+            var activeTrialEvo = this._trialWeaponEvoId;
+            if (activeTrialEvo && typeof EVOLUTION_DEFS !== 'undefined' && EVOLUTION_DEFS[activeTrialEvo]) {
+                var teDef = EVOLUTION_DEFS[activeTrialEvo];
+                var trialStats = Object.assign({}, teDef.effect, {
+                    weaponId: teDef.base,
+                    weaponLevel: 4,
+                    evolvedId: activeTrialEvo,
+                    evolvedName: teDef.name,
+                    isTrial: true
+                });
+                this._weaponStats = trialStats;
+                this._trialWeaponEvoId = null;
+                this._trialWeaponBanner = teDef.icon + ' 神武试用生效 · ' + teDef.name + '!';
+                this._trialRotateIdx = ((this._trialRotateIdx || 0) + 1) % 4;
+                if (this._syncTrialWeaponUI) this._syncTrialWeaponUI();
+            } else {
+                this._trialWeaponBanner = null;
+            }
             this._techStats = (typeof TechTree !== 'undefined' && this.profile) ? TechTree.combatStats(this.profile) : {};
             // V10 QA: 科技"战术储备"开局金币接线(每关一次幂等发放, 防重开刷币)
             if (this._techStats.startCoins && this.profile) {
@@ -21817,6 +21934,10 @@ class Game {
             this._showBossWarning(false);
             this.combat.clear();
             this.effects.clear();
+            if (this._trialWeaponBanner && this.effects) {
+                this.effects.floatText(this.squad.x, 2.3, this.squad.z - 1.5, this._trialWeaponBanner, '#FBBF24', true);
+                this.effects.shockwave(this.squad.x, 0.08, this.squad.z, 0x38BDF8);
+            }
             // V3.4: 每局重置广告次数 + 音频手势初始化
             if (this.adCoord) this.adCoord.startRun();
             this._doubleTaken = false;
@@ -22068,25 +22189,37 @@ class Game {
         if (typeof RandomEvents !== 'undefined') RandomEvents.update(dt, this);
         this._updateActiveSkills(dt);
         if (this._challenge) this._updateChallenge(dt);
-        // V3.3: 连杀系统 — 击杀数增长时combo+1, 2秒无击杀清零
+        // V19.4: 连杀高潮里程碑 (35/60/100连杀触发5秒火力狂热暴走 + 金色冲击波爆点)
         var kc = this.enemies.killCount;
         this._comboFeedbackCooldown = Math.max(0, this._comboFeedbackCooldown - dt);
         if (kc > this._prevKillCount) {
             var newKills = kc - this._prevKillCount;
             var previousCombo = this.combo;
             this.combo += newKills;
-            this.comboTimer = 3.0;
-            // 连杀里程碑
-            var milestones = [10, 30, 50, 100];
+            this.comboTimer = 3.2;
+            var milestones = [15, 35, 60, 100];
+            var callouts = {
+                15:  '15连杀!',
+                35:  '🔥 35连杀 · 火力狂热!',
+                60:  '⚡ 60连杀 · 弹幕暴走!',
+                100: '👑 100连杀 · 战神降临!'
+            };
             for (var mi = 0; mi < milestones.length; mi++) {
-                if (previousCombo < milestones[mi] && this.combo >= milestones[mi]) {
-                    if (this._comboMilestone !== milestones[mi]) {
-                        this._comboMilestone = milestones[mi];
-                        this.effects.floatText(this.squad.x, 2.2, this.squad.z - 1, milestones[mi] + '连杀!', '#FFC247', true);
-                        this.effects.shockwave(this.squad.x, 0.05, this.squad.z, 0xFFC247);
-                        // Celebrate milestones without interrupting ordinary fire.
+                var ms = milestones[mi];
+                if (previousCombo < ms && this.combo >= ms) {
+                    if (this._comboMilestone !== ms) {
+                        this._comboMilestone = ms;
+                        this.effects.floatText(this.squad.x, 2.25, this.squad.z - 1, callouts[ms] || (ms + '连杀!'), '#FFC247', true);
+                        this.effects.shockwave(this.squad.x, 0.05, this.squad.z, ms >= 35 ? 0x38BDF8 : 0xFFC247);
+                        if (ms >= 35) {
+                            this.squad._evRateMul = Math.max(this.squad._evRateMul || 0, 1.22);
+                            this.squad._evRateMulT = Math.max(this.squad._evRateMulT || 0, 5.0);
+                            this.squad._evDmgMul = Math.max(this.squad._evDmgMul || 0, 1.18);
+                            this.squad._evDmgMulT = Math.max(this.squad._evDmgMulT || 0, 5.0);
+                            this.effects.burst(this.squad.x, 1.1, this.squad.z, 0xFFD24C, 14, 4.2, 0.55);
+                        }
                         if (this._comboFeedbackCooldown === 0) {
-                            this.world.shake(0.08, 0.18);
+                            this.world.shake(ms >= 60 ? 0.14 : 0.08, 0.22);
                             this._comboFeedbackCooldown = 1;
                             if (this.ui.comboBox) {
                                 this.ui.comboBox.classList.remove('combo-hit');

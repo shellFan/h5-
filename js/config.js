@@ -150,8 +150,8 @@ const CONFIG = {
     ENEMY_LATE_WAVE_MULTIPLIER: 2.5,
     ENEMY_MAX_ALIVE_MULTIPLIER: 2.8,
     ENEMY_ALIVE_TARGET_MULTIPLIER: 2.6,
-    // V19.3.1: 适配6.5×高密尸潮的关卡HP倍率 (L1单怪脆爽割草+保留真实翻车风险)
-    ENEMY_HP_MULTIPLIER: [0.51, 0.74, 0.86, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
+    // V19.4: 商业前3关平滑留存曲线 (L1爽过80% -> L2 1阶险胜65-85% -> L3 2阶稳过 -> L4-L10 100%)
+    ENEMY_HP_MULTIPLIER: [0.51, 0.46, 0.68, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
 
 
     // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
@@ -274,27 +274,27 @@ const LEVELS = [
         rewardCoins: 80,
         segments: [
             { type: 'gates', z: -8, gates: [
-                { lane: 0, op: 'add', value: 3, label: '+3' },
-                { lane: 1, op: 'add', value: 2, label: '+2' },
-                { lane: 2, op: 'add', value: 1, label: '+1' }
+                { lane: 0, op: 'add', value: 4, label: '+4' },
+                { lane: 1, op: 'add', value: 3, label: '+3' },
+                { lane: 2, op: 'add', value: 2, label: '+2' }
             ]},
-            { type: 'wave', z: -20, enemies: [ { type: 'fast', count: 32 }, { type: 'normal', count: 28 } ] },
+            { type: 'wave', z: -20, enemies: [ { type: 'fast', count: 14 }, { type: 'normal', count: 14 } ] },
             { type: 'gates', z: -34, gates: [
                 { lane: 0, op: 'skill', value: 'roll' },
                 { lane: 1, op: 'skill', value: 'roll' },
                 { lane: 2, op: 'skill', value: 'roll' }
             ]},
-            { type: 'wave', z: -46, enemies: [ { type: 'fast', count: 44 }, { type: 'normal', count: 30 }, { type: 'flanker', count: 8 } ] },
+            { type: 'wave', z: -46, enemies: [ { type: 'fast', count: 16 }, { type: 'normal', count: 14 }, { type: 'flanker', count: 4 } ] },
             { type: 'gates', z: -60, gates: [
                 { lane: 0, op: 'buff', value: 'firerate', label: '射速+10%' },
-                { lane: 1, op: 'add', value: 3, label: '+3' },
+                { lane: 1, op: 'add', value: 6, label: '+6' },
                 { lane: 2, op: 'buff', value: 'damage', label: '输出+1' }
             ]},
-            { type: 'wave', z: -72, enemies: [ { type: 'fast', count: 56 }, { type: 'normal', count: 30 }, { type: 'shield', count: 10 }, { type: 'flanker', count: 10 }, { type: 'spitter', count: 8 } ] },
-            { type: 'wave', z: -86, enemies: [ { type: 'fast', count: 20 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 6 }, { type: 'flanker', count: 4 } ] },
-            // V16.2-GAMEPLAY-005: L2后半段齐聚6种怪(含远程酸液怪+抛物线投弹怪+路边伏击怪)
-            { type: 'wave', z: -93, enemies: [ { type: 'normal', count: 24 }, { type: 'fast', count: 12 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 4 } ] },
-            { type: 'wave', z: -99, enemies: [ { type: 'normal', count: 20 }, { type: 'fast', count: 10 }, { type: 'shield', count: 6 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 4 } ] }
+            { type: 'wave', z: -72, enemies: [ { type: 'fast', count: 16 }, { type: 'normal', count: 14 }, { type: 'shield', count: 3 }, { type: 'flanker', count: 4 }, { type: 'spitter', count: 3 } ] },
+            { type: 'wave', z: -86, enemies: [ { type: 'fast', count: 12 }, { type: 'spitter', count: 3 }, { type: 'thrower', count: 3 }, { type: 'flanker', count: 3 } ] },
+            // V19.4: L2后半段齐聚6种怪(平滑衔接L1, 实机×6.5约1000+怪满屏割草且1阶养成可稳定通关)
+            { type: 'wave', z: -93, enemies: [ { type: 'normal', count: 12 }, { type: 'fast', count: 8 }, { type: 'spitter', count: 3 }, { type: 'thrower', count: 2 }, { type: 'flanker', count: 3 } ] },
+            { type: 'wave', z: -99, enemies: [ { type: 'normal', count: 10 }, { type: 'fast', count: 8 }, { type: 'shield', count: 3 }, { type: 'spitter', count: 3 }, { type: 'thrower', count: 2 }, { type: 'flanker', count: 2 } ] }
         ]
     },
     // ============ 第3关 盾牌军团 (总怪78, 破防思路) ============
@@ -310,24 +310,24 @@ const LEVELS = [
                 { lane: 1, op: 'add', value: 3, label: '+3' },
                 { lane: 2, op: 'add', value: 2, label: '+2' }
             ]},
-            { type: 'wave', z: -22, enemies: [ { type: 'shield', count: 24 }, { type: 'normal', count: 48 } ] },
+            { type: 'wave', z: -22, enemies: [ { type: 'shield', count: 10 }, { type: 'normal', count: 24 } ] },
             { type: 'gates', z: -36, gates: [
                 { lane: 0, op: 'buff', value: 'pierce', label: '穿透+1' },
-                { lane: 1, op: 'add', value: 4, label: '+4' },
+                { lane: 1, op: 'add', value: 5, label: '+5' },
                 { lane: 2, op: 'buff', value: 'firerate', label: '射速+10%' }
             ]},
-            { type: 'wave', z: -50, enemies: [ { type: 'shield', count: 42 }, { type: 'fast', count: 40 } ] },
+            { type: 'wave', z: -50, enemies: [ { type: 'shield', count: 14 }, { type: 'fast', count: 22 } ] },
             { type: 'gates', z: -64, gates: [
                 { lane: 0, op: 'buff', value: 'damage2', label: '输出+2' },
                 { lane: 1, op: 'buff', value: 'crit2', label: '暴击+10%' },
                 { lane: 2, op: 'buff', value: 'freeze', label: '冰冻弹' }
             ]},
-            { type: 'wave', z: -78, enemies: [ { type: 'shield', count: 32 }, { type: 'normal', count: 48 }, { type: 'spitter', count: 14 }, { type: 'thrower', count: 8 }, { type: 'flanker', count: 12 } ] },
-            { type: 'wave', z: -94, enemies: [ { type: 'shield', count: 22 }, { type: 'normal', count: 40 }, { type: 'spitter', count: 16 }, { type: 'thrower', count: 8 }, { type: 'flanker', count: 8 } ] },
-            { type: 'wave', z: -108, enemies: [ { type: 'shield', count: 35 }, { type: 'fast', count: 29 }, { type: 'flanker', count: 8 }, { type: 'thrower', count: 6 } ] },
-            // V15-GAMEPLAY-002 / V16.2: 全程铺满L3后半段混编尸潮
-            { type: 'wave', z: -114, enemies: [ { type: 'normal', count: 26 }, { type: 'fast', count: 12 }, { type: 'split', count: 8 }, { type: 'flanker', count: 8 }, { type: 'thrower', count: 6 } ] },
-            { type: 'wave', z: -118, enemies: [ { type: 'normal', count: 24 }, { type: 'fast', count: 12 }, { type: 'shield', count: 10 }, { type: 'thrower', count: 6 }, { type: 'flanker', count: 4 } ] }
+            { type: 'wave', z: -78, enemies: [ { type: 'shield', count: 12 }, { type: 'normal', count: 22 }, { type: 'spitter', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 6 } ] },
+            { type: 'wave', z: -94, enemies: [ { type: 'shield', count: 10 }, { type: 'normal', count: 20 }, { type: 'spitter', count: 7 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 5 } ] },
+            { type: 'wave', z: -108, enemies: [ { type: 'shield', count: 12 }, { type: 'fast', count: 16 }, { type: 'flanker', count: 5 }, { type: 'thrower', count: 4 } ] },
+            // V19.4: L3后半段盾牌混编尸潮 (实机×6.5约1550+怪, 2阶养成稳过且无养成有明显压力)
+            { type: 'wave', z: -114, enemies: [ { type: 'normal', count: 16 }, { type: 'fast', count: 10 }, { type: 'split', count: 6 }, { type: 'flanker', count: 5 }, { type: 'thrower', count: 4 } ] },
+            { type: 'wave', z: -118, enemies: [ { type: 'normal', count: 14 }, { type: 'fast', count: 8 }, { type: 'shield', count: 6 }, { type: 'thrower', count: 4 }, { type: 'flanker', count: 4 } ] }
         ]
     },
     // ============ 第4关 变异尸潮 (总怪96, 组合压力) ============

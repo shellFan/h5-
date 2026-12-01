@@ -536,6 +536,49 @@ class Game {
         this._sfx('win');
     }
 
+    /** V19.4: 获取当前轮换推荐的战前试用顶级进化神武 */
+    getOfferedTrialWeapon() {
+        var pool = ['hell_rocket', 'storm_mg', 'phantom_sniper', 'thunder_chain'];
+        var evoId = this._trialWeaponEvoId || pool[(this._trialRotateIdx || 0) % pool.length];
+        var def = (typeof EVOLUTION_DEFS !== 'undefined' && EVOLUTION_DEFS[evoId]) || null;
+        return def ? { id: evoId, name: def.name, icon: def.icon, desc: def.desc } : null;
+    }
+
+    /** V19.4: 同步首页战前神武试用按钮显示 */
+    _syncTrialWeaponUI() {
+        var btn = document.getElementById('v19-trial-weapon-btn');
+        if (!btn) return;
+        var canAd = !!(this.adCoord && this.adCoord.canShowAds && this.adCoord.canShowAds());
+        btn.classList.toggle('hidden', !canAd);
+        if (!canAd) return;
+        var offer = this.getOfferedTrialWeapon();
+        var lbl = document.getElementById('v19-trial-label');
+        var tag = btn.querySelector('.v19-trial-tag');
+        var active = !!this._trialWeaponEvoId;
+        btn.classList.toggle('active', active);
+        if (tag) tag.textContent = active ? '已激活' : '试用';
+        if (lbl && offer) {
+            lbl.textContent = active
+                ? ('本局已装备神武【' + offer.name + '】')
+                : ('看广告 · 本局免费试用【' + offer.name + '】');
+        }
+    }
+
+    /** V19.4: 点击战前试用神武 → 激励视频完成回调激活单局试用 */
+    requestTrialWeapon() {
+        var self = this;
+        if (this._trialWeaponEvoId) return;
+        if (!this.adCoord || !this.adCoord.requestWeaponTrial) return;
+        var offer = this.getOfferedTrialWeapon();
+        if (!offer) return;
+        this.adCoord.requestWeaponTrial().then(function(granted) {
+            if (!granted) return;
+            self._trialWeaponEvoId = offer.id;
+            self._sfx('win');
+            self._syncTrialWeaponUI();
+        });
+    }
+
     /** V3.4: 双倍结算(胜利界面按钮 → 激励视频) */
     _doubleRewardViaAd() {
         if (!this.adCoord || this._doubleTaken) return;
@@ -1519,8 +1562,26 @@ class Game {
                 if (recLv >= 2 && this.squad.grantMedicalShield) this.squad.grantMedicalShield(Math.min(2, Math.floor(recLv / 2)), 12);
                 this.squad.pierce = Math.min(3, this.shop.pierceBonus(this.profile));
             }
-            // V8.0: 武器+科技战斗属性
+            // V8.0: 武器+科技战斗属性; V19.4: 若玩家通过战前激励广告激活了单局神武试用, 仅覆盖本局属性(绝不写入存档)
             this._weaponStats = (typeof WeaponSystem !== 'undefined' && this.profile) ? WeaponSystem.stats(this.profile) : {};
+            var activeTrialEvo = this._trialWeaponEvoId;
+            if (activeTrialEvo && typeof EVOLUTION_DEFS !== 'undefined' && EVOLUTION_DEFS[activeTrialEvo]) {
+                var teDef = EVOLUTION_DEFS[activeTrialEvo];
+                var trialStats = Object.assign({}, teDef.effect, {
+                    weaponId: teDef.base,
+                    weaponLevel: 4,
+                    evolvedId: activeTrialEvo,
+                    evolvedName: teDef.name,
+                    isTrial: true
+                });
+                this._weaponStats = trialStats;
+                this._trialWeaponEvoId = null;
+                this._trialWeaponBanner = teDef.icon + ' 神武试用生效 · ' + teDef.name + '!';
+                this._trialRotateIdx = ((this._trialRotateIdx || 0) + 1) % 4;
+                if (this._syncTrialWeaponUI) this._syncTrialWeaponUI();
+            } else {
+                this._trialWeaponBanner = null;
+            }
             this._techStats = (typeof TechTree !== 'undefined' && this.profile) ? TechTree.combatStats(this.profile) : {};
             // V10 QA: 科技"战术储备"开局金币接线(每关一次幂等发放, 防重开刷币)
             if (this._techStats.startCoins && this.profile) {
@@ -1575,6 +1636,10 @@ class Game {
             this._showBossWarning(false);
             this.combat.clear();
             this.effects.clear();
+            if (this._trialWeaponBanner && this.effects) {
+                this.effects.floatText(this.squad.x, 2.3, this.squad.z - 1.5, this._trialWeaponBanner, '#FBBF24', true);
+                this.effects.shockwave(this.squad.x, 0.08, this.squad.z, 0x38BDF8);
+            }
             // V3.4: 每局重置广告次数 + 音频手势初始化
             if (this.adCoord) this.adCoord.startRun();
             this._doubleTaken = false;
@@ -1826,25 +1891,37 @@ class Game {
         if (typeof RandomEvents !== 'undefined') RandomEvents.update(dt, this);
         this._updateActiveSkills(dt);
         if (this._challenge) this._updateChallenge(dt);
-        // V3.3: 连杀系统 — 击杀数增长时combo+1, 2秒无击杀清零
+        // V19.4: 连杀高潮里程碑 (35/60/100连杀触发5秒火力狂热暴走 + 金色冲击波爆点)
         var kc = this.enemies.killCount;
         this._comboFeedbackCooldown = Math.max(0, this._comboFeedbackCooldown - dt);
         if (kc > this._prevKillCount) {
             var newKills = kc - this._prevKillCount;
             var previousCombo = this.combo;
             this.combo += newKills;
-            this.comboTimer = 3.0;
-            // 连杀里程碑
-            var milestones = [10, 30, 50, 100];
+            this.comboTimer = 3.2;
+            var milestones = [15, 35, 60, 100];
+            var callouts = {
+                15:  '15连杀!',
+                35:  '🔥 35连杀 · 火力狂热!',
+                60:  '⚡ 60连杀 · 弹幕暴走!',
+                100: '👑 100连杀 · 战神降临!'
+            };
             for (var mi = 0; mi < milestones.length; mi++) {
-                if (previousCombo < milestones[mi] && this.combo >= milestones[mi]) {
-                    if (this._comboMilestone !== milestones[mi]) {
-                        this._comboMilestone = milestones[mi];
-                        this.effects.floatText(this.squad.x, 2.2, this.squad.z - 1, milestones[mi] + '连杀!', '#FFC247', true);
-                        this.effects.shockwave(this.squad.x, 0.05, this.squad.z, 0xFFC247);
-                        // Celebrate milestones without interrupting ordinary fire.
+                var ms = milestones[mi];
+                if (previousCombo < ms && this.combo >= ms) {
+                    if (this._comboMilestone !== ms) {
+                        this._comboMilestone = ms;
+                        this.effects.floatText(this.squad.x, 2.25, this.squad.z - 1, callouts[ms] || (ms + '连杀!'), '#FFC247', true);
+                        this.effects.shockwave(this.squad.x, 0.05, this.squad.z, ms >= 35 ? 0x38BDF8 : 0xFFC247);
+                        if (ms >= 35) {
+                            this.squad._evRateMul = Math.max(this.squad._evRateMul || 0, 1.22);
+                            this.squad._evRateMulT = Math.max(this.squad._evRateMulT || 0, 5.0);
+                            this.squad._evDmgMul = Math.max(this.squad._evDmgMul || 0, 1.18);
+                            this.squad._evDmgMulT = Math.max(this.squad._evDmgMulT || 0, 5.0);
+                            this.effects.burst(this.squad.x, 1.1, this.squad.z, 0xFFD24C, 14, 4.2, 0.55);
+                        }
                         if (this._comboFeedbackCooldown === 0) {
-                            this.world.shake(0.08, 0.18);
+                            this.world.shake(ms >= 60 ? 0.14 : 0.08, 0.22);
                             this._comboFeedbackCooldown = 1;
                             if (this.ui.comboBox) {
                                 this.ui.comboBox.classList.remove('combo-hit');

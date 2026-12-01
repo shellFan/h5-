@@ -301,10 +301,18 @@ class CombatSystem {
                                 last = best;
                             }
                         }
-                        // 暴击/击杀反馈
+                        // 暴击/击杀反馈 + V19.4 击杀金色爆币粒子与 Boss 赏金喷泉
                         if (died) {
                             if (b.crit) {
                                 this.effects.floatText(e.x, 1.2, e.z, '暴击!', '#FF4444', true);
+                            }
+                            if (this.effects) {
+                                var coinSparks = e.isBoss ? 26 : (e.type === 'elite' ? 10 : (e.type === 'thrower' || e.type === 'spitter' ? 6 : 3));
+                                this.effects.burst(e.x, 0.85, e.z, 0xFFD24C, coinSparks, e.isBoss ? 5.8 : 2.8, e.isBoss ? 0.8 : 0.36);
+                                if (e.isBoss) {
+                                    this.effects.shockwave(e.x, 0.08, e.z, 0xFFD24C);
+                                    this.effects.floatText(e.x, 2.2, e.z, '💰 BOSS赏金爆发!', '#FFD24C', true);
+                                }
                             }
                             // V3.3: 吸血 — 击杀按层数概率回复1人
                             if (squad.vampStacks > 0 && squad.count > 0 && squad.count < squad._maxLimit()) {

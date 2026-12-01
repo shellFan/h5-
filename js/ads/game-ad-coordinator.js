@@ -97,6 +97,12 @@ class GameAdCoordinator {
         return this._showAndGrant(AdPlacement.FREE_SUPPLY, function() {});
     }
 
+    /** V19.4 战前激励视频试用进化神武(单局有效, 绝不永久解锁) */
+    requestWeaponTrial() {
+        if (!this.canShowAds()) return Promise.resolve(false);
+        return this._showAndGrant(AdPlacement.WEAPON_TRIAL || 'weapon_trial', function() {});
+    }
+
     /** 4.3 状态门刷新(战斗中按钮) */
     requestGateRefresh() {
         var self = this;

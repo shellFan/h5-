@@ -2243,3 +2243,46 @@
     border: 1px solid rgba(56, 189, 248, 0.5) !important;
     color: #7dd3fc !important;
 }
+
+/* V19.4: 战前顶级神武试用高转化激励胶囊 (紧贴开始作战上方, 枪铁+琥珀金) */
+#v19-trial-weapon-btn.v19-trial-pill {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 82%;
+    max-width: 308px;
+    min-height: 32px;
+    margin: 0 auto 6px;
+    padding: 4px 12px;
+    border-radius: 99px;
+    background: linear-gradient(180deg, rgba(24, 42, 74, 0.94), rgba(11, 21, 40, 0.98));
+    border: 1.5px solid rgba(251, 191, 36, 0.72);
+    box-shadow: 0 3px 0 #050b16, 0 0 12px rgba(251, 191, 36, 0.25);
+    color: #fef3c7;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+#v19-trial-weapon-btn.v19-trial-pill.hidden {
+    display: none !important;
+}
+#v19-trial-weapon-btn.v19-trial-pill.active {
+    background: linear-gradient(180deg, rgba(14, 116, 144, 0.94), rgba(12, 42, 72, 0.98));
+    border-color: #38bdf8;
+    box-shadow: 0 3px 0 #050b16, 0 0 14px rgba(56, 189, 248, 0.48);
+    color: #e0f2fe;
+}
+.v19-trial-tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #fde047, #f59e0b);
+    color: #261100;
+    font-size: 10px;
+    font-weight: 900;
+}
+#v19-trial-weapon-btn.active .v19-trial-tag {
+    background: linear-gradient(180deg, #67e8f9, #0284c7);
+    color: #041322;
+}
