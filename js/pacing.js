@@ -24,7 +24,9 @@ class GamePacingController {
         var P = CONFIG.PACING;
         this.levelIndex = levelIndex || 0;
         this.runtimeHordeBoost = !!runtimeHordeBoost;
-        var waveMultiplier = this.runtimeHordeBoost ? (CONFIG.ENEMY_WAVE_MULTIPLIER || 1) : 1;
+        var waveMultiplier = this.runtimeHordeBoost
+            ? (CONFIG.ENEMY_WAVE_MULTIPLIER || 1)
+            : (this.levelIndex >= 5 ? (CONFIG.ENEMY_LATE_WAVE_MULTIPLIER || 1) : 1);
         var previousGateZ = null;
         // V5.1.4: 标记最后一个波段(末波清尾驻停用)
         var lastWaveIdx = -1;
@@ -36,7 +38,8 @@ class GamePacingController {
             if (seg.type === 'wave') {
                 var queue = [];
                 for (var j = 0; j < seg.enemies.length; j++) {
-                    for (var k = 0; k < seg.enemies[j].count * waveMultiplier; k++) {
+                    var cnt = Math.max(1, Math.round(seg.enemies[j].count * waveMultiplier));
+                    for (var k = 0; k < cnt; k++) {
                         queue.push(seg.enemies[j].type);
                     }
                 }
@@ -111,17 +114,18 @@ class GamePacingController {
 
     _emit(w, squad) {
         if (!this.spawnFn || !w.pending.length) return false;
-        // V16.1: 不规则错位有机尸潮长河 (奇偶排交错 + 自然横纵抖动, 打破整齐表格排排站!)
-        var maxSlots = this.runtimeHordeBoost ? 156 : 48;
-        var rowStep = this.runtimeHordeBoost ? 1.85 : 0.95;
+        // V19.3: 高密紧凑有机尸潮长河 (排距1.85→1.32, 7列铺满三跑道, 割草弹幕反馈拉满!)
+        var dense = this.runtimeHordeBoost || this.levelIndex >= 5;
+        var maxSlots = dense ? 196 : 56;
+        var rowStep = dense ? 1.32 : 0.90;
         var slot = w.spawned % maxSlots;
-        var col = slot % 6, row = Math.floor(slot / 6);
-        var stagger = this.runtimeHordeBoost ? ((row % 2) ? 0.38 : -0.26) : 0;
-        var jitterX = this.runtimeHordeBoost ? randRange(-0.42, 0.42) : randRange(-0.12, 0.12);
-        var x = clamp((col - 2.5) * 1.06 + stagger + jitterX, -3.25, 3.25);
+        var col = slot % 7, row = Math.floor(slot / 7);
+        var stagger = dense ? ((row % 2) ? 0.34 : -0.24) : 0;
+        var jitterX = dense ? randRange(-0.36, 0.36) : randRange(-0.12, 0.12);
+        var x = clamp((col - 3.0) * 0.94 + stagger + jitterX, -3.25, 3.25);
         var type = w.pending[0];
         var frontZ = Math.min(w.z - 1.5, squad.z - (CONFIG.PACING.spawnDistance || 14));
-        var jitterZ = this.runtimeHordeBoost ? randRange(-0.45, 0.85) : randRange(0, 0.35);
+        var jitterZ = dense ? randRange(-0.35, 0.55) : randRange(0, 0.35);
         var z = frontZ - row * rowStep - jitterZ;
         // V16.2: 路边伏击怪 flanker 在队伍前方 6.5-11m 从左右护栏外侧翻越进路
         if (type === 'flanker') {

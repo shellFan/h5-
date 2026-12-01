@@ -37,25 +37,25 @@ const CONFIG = {
         keyStep: 1.2
     },
 
-    // ===== V5.1 节奏控制 (持续推进模式, V5.1.1 尸潮密度强化) =====
+    // ===== V5.1 / V19.3 节奏控制 (持续推进 + 高密割草尸潮, 无空窗干等) =====
     PACING: {
-        waveTriggerAhead: 14,       // 波次激活提前量(队伍距波点z, 世界单位)
-        spawnIntervalMin: 0.18,
-        spawnIntervalMax: 0.3,
-        batchGapMin: 0.25,          // V5.1.1: 同一波内后续批次密接间隔 — alive持续堆积成墙
-        batchGapMax: 0.4,
-        batchSizeBase: 8,           // V5.1.5: 批次与目标活敌匹配(旧上限16导致alive永远堆不到目标)
-        batchSizeMax: 48,
+        waveTriggerAhead: 16,       // 波次激活提前量(队伍距波点z, 世界单位)
+        spawnIntervalMin: 0.12,
+        spawnIntervalMax: 0.22,
+        batchGapMin: 0.16,          // V19.3: 批次密接间隔收紧, 尸潮如潮水连绵不绝
+        batchGapMax: 0.28,
+        batchSizeBase: 12,          // V19.3: 首批即成群涌出
+        batchSizeMax: 64,
         fillFrameInterval: 0.01,
-        trickleInterval: 0.15,      // V5.1.5: 涓流冷却(秒/只) — alive达标后6.7只/s持续施压
+        trickleInterval: 0.12,      // V19.3: 涓流加速(8.3只/s持续施压, 满足>=0.12性能护栏)
         spawnDepth: 8,
         spawnDistance: 14,          // 留足开火距离，不贴脸刷新
         bossTriggerAhead: 24,
         bossWarningTime: 2.0,
         bossSpawnSetback: 4,
-        firstContactGrace: 0.65,
-        waveRestMin: 0.35,
-        waveRestMax: 0.65
+        firstContactGrace: 0.35,    // V19.3: 缩短首波等待空窗, 进关立刻开爽
+        waveRestMin: 0.22,
+        waveRestMax: 0.42
     },
 
     // ===== V5.1 / V15-GAMEPLAY-002 每关场上活敌上限矩阵 (全10关纵深铺满跑道至远景基地大门) =====
@@ -145,12 +145,13 @@ const CONFIG = {
         }
     },
 
-    // 试玩强化：每关 authored wave 总量×4，全路高密尸潮压迫感
-    ENEMY_WAVE_MULTIPLIER: 4,
-    ENEMY_MAX_ALIVE_MULTIPLIER: 2.4,
-    ENEMY_ALIVE_TARGET_MULTIPLIER: 2.2,
-    // V18.0: 关卡HP倍率 (L1即具备真实翻车风险与紧张感, 配合1人开局与精简增兵门, 目标L1无复活70-80%)
-    ENEMY_HP_MULTIPLIER: [0.84, 0.96, 1.12, 1.32, 1.52, 1.72, 1.92, 2.10, 2.28, 2.45],
+    // V19.3 割草爽感强化：L1-L5 波次总量×5.5、L6-L10×2.0，单怪血量微调15%保持总难度平衡但击杀更密更爽!
+    ENEMY_WAVE_MULTIPLIER: 5.5,
+    ENEMY_LATE_WAVE_MULTIPLIER: 2.0,
+    ENEMY_MAX_ALIVE_MULTIPLIER: 2.6,
+    ENEMY_ALIVE_TARGET_MULTIPLIER: 2.4,
+    // V19.3: 适配高密尸潮的关卡HP倍率 (L1保持真实压迫与翻车风险, 后期量多脆爽)
+    ENEMY_HP_MULTIPLIER: [0.80, 0.84, 0.94, 1.10, 1.28, 1.46, 1.64, 1.80, 1.96, 2.12],
 
 
     // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
