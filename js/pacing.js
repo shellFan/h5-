@@ -177,7 +177,7 @@ class GamePacingController {
         if (w.state === 'spawning') {
             w.batchTimer -= dt;
             w.emitTimer -= dt;
-            var aliveTargetNow = Math.min(this._maxAlive(), Math.max(32, Math.round((squad.count || 1) * 1.4 + 15)));
+            var aliveTargetNow = Math.min(this._maxAlive(), Math.max(this.runtimeHordeBoost ? 64 : 32, Math.round((squad.count || 1) * 1.6 + 24)));
             if(!w.pending.length && w.batchTimer<=0 && w.queue.length) {
                 // Atomic ownership transfer: backpressure never discards a
                 // queued actor; it remains in pending until it really spawns.
@@ -201,7 +201,7 @@ class GamePacingController {
             var aliveTarget = Math.min(cap, targetCeiling, Math.max(this.runtimeHordeBoost ? 96 : 32, targetFormula));
             // V5.1.5 / V15-GAMEPLAY-002 双相出怪: 填充相迅速沿整条跑道铺满纵深尸潮长河
             if (alive < aliveTarget) {
-                var creditCap = this.runtimeHordeBoost ? 10 : 3;
+                var creditCap = (this.runtimeHordeBoost || this.levelIndex >= 5) ? 14 : 4;
                 w.fillCredit = Math.min(creditCap, (w.fillCredit || 0) + dt / P.fillFrameInterval);
                 var budget = Math.floor(w.fillCredit);
                 var emitted = 0;

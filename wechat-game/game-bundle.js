@@ -1,5 +1,5 @@
 // ===== game-bundle.js (V12 微信小游戏构建产物: 单一模块作用域, 源脚本按 index.html 顺序拼接) =====
-// 生成: tools/build-wechat.js @ 2026-12-01T11:15:24.818Z
+// 生成: tools/build-wechat.js @ 2026-12-01T11:18:25.039Z
 // 代码与 H5 完全同源; 平台差异收敛于入口 game.js
 /* ==== index.html 内联脚本(BootProgress/错误横幅, H5 中先于业务脚本执行 — 保序) ==== */
 
@@ -2284,13 +2284,13 @@ const CONFIG = {
         }
     },
 
-    // V19.3 割草爽感强化：L1-L5 波次总量×5.5、L6-L10×2.0，单怪血量微调15%保持总难度平衡但击杀更密更爽!
-    ENEMY_WAVE_MULTIPLIER: 5.5,
-    ENEMY_LATE_WAVE_MULTIPLIER: 2.0,
-    ENEMY_MAX_ALIVE_MULTIPLIER: 2.6,
-    ENEMY_ALIVE_TARGET_MULTIPLIER: 2.4,
-    // V19.3: 适配高密尸潮的关卡HP倍率 (L1保持真实压迫与翻车风险, 后期量多脆爽)
-    ENEMY_HP_MULTIPLIER: [0.80, 0.84, 0.94, 1.10, 1.28, 1.46, 1.64, 1.80, 1.96, 2.12],
+    // V19.3.1 全10关割草爽感拉满：L1-L5 波次总量×6.5、L6-L10×2.5，单怪脆爽、同屏密集铺满三跑道!
+    ENEMY_WAVE_MULTIPLIER: 6.5,
+    ENEMY_LATE_WAVE_MULTIPLIER: 2.5,
+    ENEMY_MAX_ALIVE_MULTIPLIER: 2.8,
+    ENEMY_ALIVE_TARGET_MULTIPLIER: 2.6,
+    // V19.3.1: 适配6.5×高密尸潮的关卡HP倍率 (L1单怪脆爽割草+保留真实翻车风险)
+    ENEMY_HP_MULTIPLIER: [0.51, 0.74, 0.86, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
 
 
     // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
@@ -2385,23 +2385,23 @@ const LEVELS = [
                 { lane: 1, op: 'add', value: 2, label: '+2' },
                 { lane: 2, op: 'add', value: 1, label: '+1' }
             ]},
-            { type: 'wave', z: -18, enemies: [ { type: 'normal', count: 7 }, { type: 'fast', count: 3 } ] },
+            { type: 'wave', z: -18, enemies: [ { type: 'normal', count: 11 }, { type: 'fast', count: 5 } ] },
             { type: 'gates', z: -28, gates: [
                 { lane: 0, op: 'add', value: 2, label: '+2' },
                 { lane: 1, op: 'buff', value: 'damage', label: '输出+1' },
                 { lane: 2, op: 'add', value: 3, label: '+3' }
             ]},
-            { type: 'wave', z: -40, enemies: [ { type: 'normal', count: 10 }, { type: 'fast', count: 5 } ] },
+            { type: 'wave', z: -40, enemies: [ { type: 'normal', count: 15 }, { type: 'fast', count: 7 } ] },
             { type: 'gates', z: -52, gates: [
                 { lane: 0, op: 'buff', value: 'firerate', label: '射速+10%' },
                 { lane: 1, op: 'add', value: 3, label: '+3' },
                 { lane: 2, op: 'buff', value: 'crit', label: '暴击+5%' }
             ]},
-            { type: 'wave', z: -64, enemies: [ { type: 'normal', count: 11 }, { type: 'fast', count: 5 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
-            { type: 'wave', z: -78, enemies: [ { type: 'normal', count: 10 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
-            // V18.0: 适配1人开局与精简增兵门的L1后半段混编怪潮 (实机×4仍保持密集尸潮, 无复活通关率约70-80%)
-            { type: 'wave', z: -85, enemies: [ { type: 'normal', count: 8 }, { type: 'fast', count: 4 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
-            { type: 'wave', z: -91, enemies: [ { type: 'normal', count: 8 }, { type: 'fast', count: 4 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] }
+            { type: 'wave', z: -64, enemies: [ { type: 'normal', count: 16 }, { type: 'fast', count: 7 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
+            { type: 'wave', z: -78, enemies: [ { type: 'normal', count: 15 }, { type: 'fast', count: 4 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
+            // V19.3.1: 高密割草尸潮 (实机×6.5满屏铺开, 单怪脆爽且保留真实翻车风险)
+            { type: 'wave', z: -85, enemies: [ { type: 'normal', count: 12 }, { type: 'fast', count: 6 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
+            { type: 'wave', z: -91, enemies: [ { type: 'normal', count: 12 }, { type: 'fast', count: 6 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] }
         ]
     },
     // ============ 第2关 快速尸潮 (总怪60, 火力分配) ============
@@ -18627,7 +18627,7 @@ class GamePacingController {
         if (w.state === 'spawning') {
             w.batchTimer -= dt;
             w.emitTimer -= dt;
-            var aliveTargetNow = Math.min(this._maxAlive(), Math.max(32, Math.round((squad.count || 1) * 1.4 + 15)));
+            var aliveTargetNow = Math.min(this._maxAlive(), Math.max(this.runtimeHordeBoost ? 64 : 32, Math.round((squad.count || 1) * 1.6 + 24)));
             if(!w.pending.length && w.batchTimer<=0 && w.queue.length) {
                 // Atomic ownership transfer: backpressure never discards a
                 // queued actor; it remains in pending until it really spawns.
@@ -18651,7 +18651,7 @@ class GamePacingController {
             var aliveTarget = Math.min(cap, targetCeiling, Math.max(this.runtimeHordeBoost ? 96 : 32, targetFormula));
             // V5.1.5 / V15-GAMEPLAY-002 双相出怪: 填充相迅速沿整条跑道铺满纵深尸潮长河
             if (alive < aliveTarget) {
-                var creditCap = this.runtimeHordeBoost ? 10 : 3;
+                var creditCap = (this.runtimeHordeBoost || this.levelIndex >= 5) ? 14 : 4;
                 w.fillCredit = Math.min(creditCap, (w.fillCredit || 0) + dt / P.fillFrameInterval);
                 var budget = Math.floor(w.fillCredit);
                 var emitted = 0;

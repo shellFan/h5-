@@ -145,13 +145,13 @@ const CONFIG = {
         }
     },
 
-    // V19.3 割草爽感强化：L1-L5 波次总量×5.5、L6-L10×2.0，单怪血量微调15%保持总难度平衡但击杀更密更爽!
-    ENEMY_WAVE_MULTIPLIER: 5.5,
-    ENEMY_LATE_WAVE_MULTIPLIER: 2.0,
-    ENEMY_MAX_ALIVE_MULTIPLIER: 2.6,
-    ENEMY_ALIVE_TARGET_MULTIPLIER: 2.4,
-    // V19.3: 适配高密尸潮的关卡HP倍率 (L1保持真实压迫与翻车风险, 后期量多脆爽)
-    ENEMY_HP_MULTIPLIER: [0.80, 0.84, 0.94, 1.10, 1.28, 1.46, 1.64, 1.80, 1.96, 2.12],
+    // V19.3.1 全10关割草爽感拉满：L1-L5 波次总量×6.5、L6-L10×2.5，单怪脆爽、同屏密集铺满三跑道!
+    ENEMY_WAVE_MULTIPLIER: 6.5,
+    ENEMY_LATE_WAVE_MULTIPLIER: 2.5,
+    ENEMY_MAX_ALIVE_MULTIPLIER: 2.8,
+    ENEMY_ALIVE_TARGET_MULTIPLIER: 2.6,
+    // V19.3.1: 适配6.5×高密尸潮的关卡HP倍率 (L1单怪脆爽割草+保留真实翻车风险)
+    ENEMY_HP_MULTIPLIER: [0.51, 0.74, 0.86, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
 
 
     // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)
@@ -246,23 +246,23 @@ const LEVELS = [
                 { lane: 1, op: 'add', value: 2, label: '+2' },
                 { lane: 2, op: 'add', value: 1, label: '+1' }
             ]},
-            { type: 'wave', z: -18, enemies: [ { type: 'normal', count: 7 }, { type: 'fast', count: 3 } ] },
+            { type: 'wave', z: -18, enemies: [ { type: 'normal', count: 11 }, { type: 'fast', count: 5 } ] },
             { type: 'gates', z: -28, gates: [
                 { lane: 0, op: 'add', value: 2, label: '+2' },
                 { lane: 1, op: 'buff', value: 'damage', label: '输出+1' },
                 { lane: 2, op: 'add', value: 3, label: '+3' }
             ]},
-            { type: 'wave', z: -40, enemies: [ { type: 'normal', count: 10 }, { type: 'fast', count: 5 } ] },
+            { type: 'wave', z: -40, enemies: [ { type: 'normal', count: 15 }, { type: 'fast', count: 7 } ] },
             { type: 'gates', z: -52, gates: [
                 { lane: 0, op: 'buff', value: 'firerate', label: '射速+10%' },
                 { lane: 1, op: 'add', value: 3, label: '+3' },
                 { lane: 2, op: 'buff', value: 'crit', label: '暴击+5%' }
             ]},
-            { type: 'wave', z: -64, enemies: [ { type: 'normal', count: 11 }, { type: 'fast', count: 5 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
-            { type: 'wave', z: -78, enemies: [ { type: 'normal', count: 10 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
-            // V18.0: 适配1人开局与精简增兵门的L1后半段混编怪潮 (实机×4仍保持密集尸潮, 无复活通关率约70-80%)
-            { type: 'wave', z: -85, enemies: [ { type: 'normal', count: 8 }, { type: 'fast', count: 4 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
-            { type: 'wave', z: -91, enemies: [ { type: 'normal', count: 8 }, { type: 'fast', count: 4 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] }
+            { type: 'wave', z: -64, enemies: [ { type: 'normal', count: 16 }, { type: 'fast', count: 7 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
+            { type: 'wave', z: -78, enemies: [ { type: 'normal', count: 15 }, { type: 'fast', count: 4 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
+            // V19.3.1: 高密割草尸潮 (实机×6.5满屏铺开, 单怪脆爽且保留真实翻车风险)
+            { type: 'wave', z: -85, enemies: [ { type: 'normal', count: 12 }, { type: 'fast', count: 6 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] },
+            { type: 'wave', z: -91, enemies: [ { type: 'normal', count: 12 }, { type: 'fast', count: 6 }, { type: 'shield', count: 2 }, { type: 'flanker', count: 3 } ] }
         ]
     },
     // ============ 第2关 快速尸潮 (总怪60, 火力分配) ============
