@@ -28,7 +28,10 @@ class Enemy {
         this.dieT = 0;
         this.deathHandled = false;
         this.removeReady = false;
-        this.spawnT = this.isBoss ? 0 : 1; // V4.0: Boss弹性入场动画
+        this.spawnT = 1; // V20.0: Boss 改用高空重砸降临动画(_bossIntroT)
+        this._bossIntroT = this.isBoss ? 1.05 : 0;
+        this._bossIntroDur = 1.05;
+        this._bossIntroLanded = !this.isBoss;
 
         // V16.2: 路边伏击怪 flanker 从道路护栏外侧(x=±5.2)翻越跃入战场
         if (type === 'flanker') {
@@ -48,7 +51,7 @@ class Enemy {
         this.model = new THREE.Group();
         this.model.userData.merged = true;
         this.model.userData.artSource = 'assets/models/'+(['normal','fast','shield','split','spitter','thrower','flanker','elite','bomber'].includes(this.artStyle)?'zombies':'bosses')+'/'+this.artStyle+'/'+this.artStyle+'.glb (instanced anchor)';
-        this.model.position.set(this.x, 0, this.z);
+        this.model.position.set(this.x, this.isBoss ? 14 : 0, this.z);
         this.model.scale.setScalar(this.cfg.scale); // V2.2修复: 存活时应用类型scale
         this.visScale = this.cfg.scale; // 实际视觉scale(分裂僵尸会缩小)
         if(this.isBoss && this.artStyle==='elite') {this.visScale=2.25;this.model.scale.setScalar(this.visScale);}
@@ -136,7 +139,34 @@ class Enemy {
         if (!this.alive) return;
         this.attackT=Math.max(0,(this.attackT||0)-dt*3);
 
-        // V4.0: Boss入场弹性缩放(0.5s, 期间不移动不攻击)
+        // V20.0: Boss 高空俯冲降临小动画(1.05s, 从 y=14 重砸落地触发冲击波与尘爆)
+        if (this.isBoss && this._bossIntroT > 0) {
+            this._bossIntroT = Math.max(0, this._bossIntroT - dt);
+            var ip = 1 - this._bossIntroT / (this._bossIntroDur || 1.05);
+            var dropY = 14 * (1 - ip * ip * ip);
+            this.model.position.set(this.x, dropY, this.z);
+            this.model.scale.setScalar(this.visScale * (0.68 + 0.32 * ip));
+            this.model.rotation.x = (1 - ip) * 0.35;
+            if (effects && Math.random() < 0.45) {
+                effects.burst(this.x, dropY + 0.8, this.z, 0xFF5533, 3, 2.4, 0.25);
+            }
+            if (this._bossIntroT <= 0 && !this._bossIntroLanded) {
+                this._bossIntroLanded = true;
+                this.model.position.set(this.x, 0, this.z);
+                this.model.scale.setScalar(this.visScale);
+                this.model.rotation.x = 0;
+                if (effects) {
+                    if (effects.explosion) effects.explosion(this.x, 0.5, this.z, 4);
+                    if (effects.shockwave) {
+                        effects.shockwave(this.x, 0.08, this.z, 0xFF3344);
+                        effects.shockwave(this.x, 0.14, this.z, 0xFFB040);
+                    }
+                    effects.floatText(this.x, 3.2, this.z, '☠ 巨型领主降临!', '#FF4455', true);
+                }
+            }
+            return;
+        }
+        // V4.0: 兜底弹性缩放
         if (this.spawnT < 1) {
             this.spawnT = Math.min(1, this.spawnT + dt * 2);
             this.model.scale.setScalar(this.visScale * Math.max(0.05, easeOutBack(this.spawnT)));

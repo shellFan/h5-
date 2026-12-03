@@ -109,6 +109,9 @@ class Effects {
         // V12视觉: 爆炸白闪(径向亮核, 8上限) — 自爆/Boss死亡/爆炸弹的瞬间亮度冲击
         this._boomPool = [];
         this.booms = [];
+        // V20.0: 3D 锯齿连锁闪电弧对象池(零热分配, 最多24条)
+        this._arcPool = [];
+        this.arcs = [];
         if (!this._boomTex) {
             var bc = document.createElement('canvas');
             bc.width = bc.height = 128;
@@ -440,6 +443,60 @@ class Effects {
         this.flashes.push({ mesh: flash, life: 0.11, maxLife: 0.11 });
     }
 
+    /** V20.0: 3D 锯齿高压电弧 (连锁闪电 / 电磁枪 / 超载技能可视化) */
+    lightningArc(x1, y1, z1, x2, y2, z2, color, life) {
+        if (!this.scene || typeof THREE === 'undefined' || !THREE.Line || !THREE.BufferGeometry) return;
+        if (this.arcs.length >= 24) return;
+        var dur = life || 0.15;
+        var segs = 7; // 8个顶点
+        var dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
+        var dist = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+        var jitter = Math.min(0.68, Math.max(0.18, dist * 0.14));
+        // 生成2条微偏移折线(外层电光青 + 内层炽白核心), 弥补WebGL 1px线宽限制
+        var colors = [color || 0x7DF9FF, 0xFFFFFF];
+        for (var pass = 0; pass < 2; pass++) {
+            if (this.arcs.length >= 24) break;
+            var line = this._arcPool.pop();
+            if (!line) {
+                var geo = new THREE.BufferGeometry();
+                var arr = new Float32Array((segs + 1) * 3);
+                geo.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+                var mat = new THREE.LineBasicMaterial({
+                    color: colors[pass],
+                    transparent: true,
+                    opacity: 1,
+                    depthWrite: false
+                });
+                line = new THREE.Line(geo, mat);
+                line.frustumCulled = false;
+                line.userData.artSource = 'V20 pooled 3D jagged lightning arc';
+            }
+            var posAttr = line.geometry.getAttribute('position');
+            var pArr = posAttr.array;
+            for (var s = 0; s <= segs; s++) {
+                var t = s / segs;
+                var bx = x1 + dx * t;
+                var by = y1 + dy * t;
+                var bz = z1 + dz * t;
+                if (s > 0 && s < segs) {
+                    var jScale = (pass === 0 ? 1 : 0.45) * jitter * Math.sin(t * Math.PI);
+                    bx += (Math.random() - 0.5) * 2 * jScale;
+                    by += (Math.random() - 0.35) * 1.4 * jScale;
+                    bz += (Math.random() - 0.5) * 1.4 * jScale;
+                }
+                pArr[s * 3] = bx;
+                pArr[s * 3 + 1] = by;
+                pArr[s * 3 + 2] = bz;
+            }
+            posAttr.needsUpdate = true;
+            line.material.color.setHex(colors[pass]);
+            line.material.opacity = pass === 0 ? 0.96 : 0.85;
+            line.visible = true;
+            this.scene.add(line);
+            this.arcs.push({ line: line, life: dur, maxLife: dur });
+        }
+    }
+
     clear() {
         this._recruitTotals = {};
         this._recruitNoticeT = 0;
@@ -466,6 +523,8 @@ class Effects {
         this.shardMesh.count = 0;
         for(var bm of this.booms){this.scene.remove(bm.mesh);bm.mesh.visible=false;this._boomPool.push(bm.mesh);}
         this.booms.length = 0;
+        for(var ac of this.arcs){this.scene.remove(ac.line);ac.line.visible=false;this._arcPool.push(ac.line);}
+        this.arcs.length = 0;
     }
 
     update(dt) {
@@ -630,6 +689,20 @@ class Effects {
             bm.mesh.material.opacity = bt;
             // V14.3 节奏: 白闪瞬时峰值(出生 1.25×)后收缩淡出
             bm.mesh.scale.setScalar(bm.size * (1.25 - bt * 0.38));
+        }
+
+        // V20.0: 3D 锯齿闪电弧淡出回收
+        for (var ai = this.arcs.length - 1; ai >= 0; ai--) {
+            var ac = this.arcs[ai];
+            ac.life -= dt;
+            if (ac.life <= 0) {
+                this.scene.remove(ac.line);
+                ac.line.visible = false;
+                this._arcPool.push(ac.line);
+                this.arcs.splice(ai, 1);
+                continue;
+            }
+            ac.line.material.opacity = Math.max(0, ac.life / ac.maxLife);
         }
 
         // V16: 碎片粒子(重力+自旋+落地反弹; 实例色+矩阵前缀上传)

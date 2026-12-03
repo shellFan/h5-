@@ -55,9 +55,24 @@ class Game {
             return self.gates.isRowChosen(w.requiredGateZ) && squad.z <= w.requiredGateZ - 1.5;
         };
         this.pacing.onWaveStart = function(w) {
-            self._waveNoticeT=CONFIG.PACING.firstContactGrace;
-            var el=document.getElementById('v42-wave-banner');
-            if(el){el.textContent='怪潮接近 · 准备射击';el.classList.remove('hidden');}
+            self._waveSeq = (self._waveSeq || 0) + 1;
+            self._waveNoticeT = Math.max(2.35, CONFIG.PACING.firstContactGrace);
+            var el = document.getElementById('v42-wave-banner');
+            if (el) {
+                var q = (w && w.queue) ? w.queue : [];
+                var specials = [];
+                if (q.indexOf('elite') >= 0) specials.push('巨型精英');
+                if (q.indexOf('thrower') >= 0) specials.push('爆破投弹手');
+                if (q.indexOf('shield') >= 0) specials.push('重盾僵尸');
+                if (q.indexOf('spitter') >= 0) specials.push('酸液射手');
+                if (q.indexOf('bomber') >= 0) specials.push('自爆僵尸');
+                if (q.indexOf('flanker') >= 0) specials.push('伏击尸');
+                var tail = specials.length ? (' · 高危目标: ' + specials.slice(0, 2).join('/')) : ' · 尸潮密集接近!';
+                el.textContent = '⚠ 第 ' + self._waveSeq + ' 波来袭' + tail;
+                el.classList.add('v20-high-alert');
+                el.classList.remove('hidden');
+            }
+            if (self.world && self._waveSeq >= 2) self.world.shake(0.14, 0.18);
         };
         this.pacing.onWaveClear = function(w) {
             if (self.effects && self.state === 'playing') {
@@ -1225,13 +1240,16 @@ class Game {
             var dmg = 35 + lv * 20;
             var cd = Math.max(10, 22 - lv * 1.5);
             this._activeSkillCd[id] = cd;
-            for (var b = 0; b < 5; b++) {
-                var bz = this.squad.z - 8 - b * 6;
-                var bx = ((b % 3) - 1) * 1.8;
+            for (var b = 0; b < 6; b++) {
+                var bz = this.squad.z - 7 - b * 5.2;
+                var bx = ((b % 3) - 1) * 1.85;
                 if (this.effects) {
+                    // V20.0: 高空俯冲导弹尾迹 + 重型多层爆破 + 冲击波
+                    if (this.effects.lightningArc) this.effects.lightningArc(bx + 1.8, 12.5, bz - 4.5, bx, 0.4, bz, 0xFF8833, 0.28);
+                    if (this.effects.explosion) this.effects.explosion(bx, 0.45, bz, 3);
                     if (this.effects.shockwave) this.effects.shockwave(bx, 0.08, bz, 0xFF4422);
-                    this.effects.burst(bx, 1.0, bz, 0xFF7A24, 18, 6.0, 0.55);
-                    this.effects.burst(bx, 1.4, bz, 0x3A3A3A, 8, 3.2, 0.70);
+                    this.effects.burst(bx, 1.1, bz, 0xFF7A24, 18, 6.2, 0.58);
+                    this.effects.burst(bx, 1.5, bz, 0x3A3A3A, 8, 3.4, 0.72);
                 }
             }
             for (var i = 0; i < enemies.length; i++) {
@@ -1242,26 +1260,35 @@ class Game {
                     else e.hp -= dmg;
                 }
             }
-            if (this.world) this.world.shake(0.32, 0.35);
-            if (this.effects) this.effects.floatText(this.squad.x, 2.8, this.squad.z - 4, '战术空袭!', '#FF9E3D', true);
+            if (this.world) this.world.shake(0.42, 0.42);
+            if (this.effects) this.effects.floatText(this.squad.x, 3.0, this.squad.z - 4, '🚀 战术地毯式空袭!', '#FF9E3D', true);
             this._sfx('gate');
         } else if (id === 'skill_cryo') {
             var freezeSec = 3.5 + lv * 0.6;
             var frostDmg = 2 + lv * 2;
             this._activeSkillCd[id] = Math.max(12, 24 - lv * 1.5);
+            var frostFxN = 0;
             for (var j = 0; j < enemies.length; j++) {
                 var ej = enemies[j];
                 if (!ej.alive) continue;
                 if (!ej.isBoss) ej.frozenT = Math.max(ej.frozenT || 0, freezeSec);
                 if (ej.takeDamage) ej.takeDamage(frostDmg, this.effects);
                 else ej.hp -= frostDmg;
+                if (this.effects && frostFxN < 16) {
+                    this.effects.burst(ej.x, 0.9, ej.z, 0x9EE8FF, 5, 2.8, 0.42);
+                    frostFxN++;
+                }
             }
             if (this.effects) {
-                if (this.effects.shockwave) this.effects.shockwave(this.squad.x, 0.08, this.squad.z - 12, 0x60E0FF);
-                this.effects.burst(this.squad.x, 1.2, this.squad.z - 12, 0x70D8FF, 26, 6.5, 0.65);
-                this.effects.floatText(this.squad.x, 2.8, this.squad.z - 4, '极寒冰冻!', '#70D8FF', true);
+                if (this.effects.shockwave) {
+                    this.effects.shockwave(this.squad.x, 0.08, this.squad.z - 6, 0x7DD3FC);
+                    this.effects.shockwave(this.squad.x, 0.10, this.squad.z - 14, 0x38BDF8);
+                    this.effects.shockwave(this.squad.x, 0.12, this.squad.z - 22, 0xE0F2FE);
+                }
+                this.effects.burst(this.squad.x, 1.3, this.squad.z - 12, 0x7DD3FC, 32, 7.2, 0.68);
+                this.effects.floatText(this.squad.x, 3.0, this.squad.z - 4, '❄️ 绝对零度冰封!', '#7DD3FC', true);
             }
-            if (this.world) this.world.shake(0.18, 0.22);
+            if (this.world) this.world.shake(0.24, 0.28);
             this._sfx('gate');
         } else if (id === 'skill_overdrive') {
             var dur = 6 + lv * 1.2;
@@ -1273,10 +1300,24 @@ class Game {
             this.squad._evRateMulT = Math.max(this.squad._evRateMulT || 0, dur);
             if (this.squad.grantMedicalShield) this.squad.grantMedicalShield(1, 8, this.effects);
             if (this.effects) {
-                if (this.effects.shockwave) this.effects.shockwave(this.squad.x, 0.08, this.squad.z, 0xFFD84A);
-                this.effects.burst(this.squad.x, 1.0, this.squad.z, 0xFFE066, 22, 5.0, 0.55);
-                this.effects.floatText(this.squad.x, 2.8, this.squad.z - 2, '火力超载!', '#FFE066', true);
+                if (this.effects.shockwave) {
+                    this.effects.shockwave(this.squad.x, 0.08, this.squad.z, 0xFFD84A);
+                    this.effects.shockwave(this.squad.x, 0.14, this.squad.z, 0x7DF9FF);
+                }
+                if (this.effects.lightningArc) {
+                    for (var oa = 0; oa < 6; oa++) {
+                        var ang = oa * Math.PI / 3;
+                        this.effects.lightningArc(
+                            this.squad.x, 1.2, this.squad.z,
+                            this.squad.x + Math.cos(ang) * 2.4, 0.6 + (oa % 2) * 1.1, this.squad.z + Math.sin(ang) * 2.2,
+                            oa % 2 ? 0xFFD84A : 0x7DF9FF, 0.32
+                        );
+                    }
+                }
+                this.effects.burst(this.squad.x, 1.1, this.squad.z, 0xFFE066, 28, 5.6, 0.6);
+                this.effects.floatText(this.squad.x, 3.0, this.squad.z - 2, '⚡ 火力超载暴走!', '#FFE066', true);
             }
+            if (this.world) this.world.shake(0.20, 0.24);
             this._sfx('win');
         } else if (id === 'skill_tornado') {
             var tDur = 4.5 + lv * 0.5;
@@ -1295,14 +1336,22 @@ class Game {
             var tMesh = this._ensureTornadoMesh();
             if (tMesh) {
                 tMesh.visible = true;
+                tMesh.scale.setScalar(1.24);
                 tMesh.position.set(startX, 0, startZ);
             }
             if (this.effects) {
-                if (this.effects.shockwave) this.effects.shockwave(startX, 0.08, startZ, 0x3CE8FF);
-                this.effects.burst(startX, 1.1, startZ, 0x7DF4FF, 22, 5.5, 0.55);
-                this.effects.floatText(startX, 2.9, startZ - 1, '战术龙卷风!', '#5CEEFF', true);
+                if (this.effects.shockwave) {
+                    this.effects.shockwave(startX, 0.08, startZ, 0x3CE8FF);
+                    this.effects.shockwave(startX, 0.14, startZ, 0xFFFFFF);
+                }
+                if (this.effects.lightningArc) {
+                    this.effects.lightningArc(startX - 0.8, 0.2, startZ, startX + 0.9, 4.2, startZ, 0x7DF9FF, 0.35);
+                    this.effects.lightningArc(startX + 0.8, 0.2, startZ, startX - 0.9, 4.2, startZ, 0x38BDF8, 0.35);
+                }
+                this.effects.burst(startX, 1.2, startZ, 0x7DF4FF, 28, 6.0, 0.62);
+                this.effects.floatText(startX, 3.1, startZ - 1, '🌪️ 超级电磁龙卷风!', '#5CEEFF', true);
             }
-            if (this.world) this.world.shake(0.22, 0.25);
+            if (this.world) this.world.shake(0.28, 0.30);
             this._sfx('gate');
         } else {
             return false;
@@ -1651,8 +1700,10 @@ class Game {
             this.paused = false;
             this.time = 0;
             this.elapsedTime = 0;
-            this._waveNoticeT=0;
-            var notice=document.getElementById('v42-wave-banner');if(notice)notice.classList.add('hidden');
+            this._waveSeq = 0;
+            this._waveNoticeT = 0;
+            var notice = document.getElementById('v42-wave-banner');
+            if (notice) { notice.classList.add('hidden'); notice.classList.remove('v20-high-alert'); }
             this.kills = 0;
             this.maxCount = level.startCount;
             this.bossSpawned = false;
@@ -1832,7 +1883,7 @@ class Game {
     }
 
     _updateInner(dt) {
-        if(this._waveNoticeT>0){this._waveNoticeT=Math.max(0,this._waveNoticeT-dt);if(!this._waveNoticeT){var _wb=document.getElementById('v42-wave-banner');if(_wb)_wb.classList.add('hidden');}} // V12: 移除ES2020可选链
+        if(this._waveNoticeT>0){this._waveNoticeT=Math.max(0,this._waveNoticeT-dt);if(!this._waveNoticeT){var _wb=document.getElementById('v42-wave-banner');if(_wb){_wb.classList.add('hidden');_wb.classList.remove('v20-high-alert');}}} // V12: 移除ES2020可选链
         // 核心系统更新
         // Boss存活时小队在Boss前方停下，击败Boss才能继续
         var stopZ = this.enemies.boss ? this.enemies.boss.z + 4.5 : null;

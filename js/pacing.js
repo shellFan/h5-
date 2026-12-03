@@ -163,8 +163,8 @@ class GamePacingController {
         if (w.state === 'warning') {
             w.warnTimer -= dt;
             if (w.warnTimer <= 0) {
-                // Boss从波点再向屏幕外后退出生(禁止贴脸刷新), 出场后自行走近
-                var bz = Math.min(w.z + P.bossSpawnSetback, squad.z - 11);
+                // V20.0: Boss 远距出生(至少距小队 22m+), 配合高空降临动画彻底消除贴脸刷Boss
+                var bz = Math.min(w.z + P.bossSpawnSetback, squad.z - 22);
                 if (this.spawnFn) this.spawnFn('boss', 0, bz, w.hp);
                 w.state = 'done';
                 if (this._onBossSpawnFx) this._onBossSpawnFx(); // V4.0: 入场震屏

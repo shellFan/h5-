@@ -6,60 +6,60 @@
 // 每把武器拥有差异化战术定位(单点/穿透/扇形/慢速重炮/控场), 升级曲线平滑克制(+12%~+58%)。
 var WEAPON_DEFS = {
     rifle: {
-        name: '标准步枪', icon: '🔫', type: 'single',
-        desc: '均衡稳定的单体火力',
+        name: '标准步枪', icon: '🔫', type: 'single', tier: 'R', tierLabel: '标准',
+        desc: '均衡稳定的单体曳光火力',
         unlockCondition: null,
         levels: [{ dmg: 1 }, { dmg: 1.12 }, { dmg: 1.25 }, { dmg: 1.4 }, { dmg: 1.58 }],
         effect: function(lv) { return { dmgMul: [1, 1.12, 1.25, 1.4, 1.58][lv] }; }
     },
     shotgun: {
-        name: '散弹枪', icon: '💥', type: 'spread',
+        name: '散弹枪', icon: '💥', type: 'spread', tier: 'R', tierLabel: '近战',
         desc: '多发扇形压制(克制怪群)',
         unlockCondition: { type: 'clear', level: 1 },
-        levels: [{ pellets: 2, dmg: 0.52 }, { pellets: 3, dmg: 0.44 }, { pellets: 3, dmg: 0.50 }, { pellets: 4, dmg: 0.45 }, { pellets: 5, dmg: 0.42 }],
-        effect: function(lv) { return { pellets: [2,3,3,4,5][lv], dmgMul: [0.52,0.44,0.50,0.45,0.42][lv] }; }
+        levels: [{ pellets: 2, dmg: 0.55 }, { pellets: 3, dmg: 0.48 }, { pellets: 3, dmg: 0.54 }, { pellets: 4, dmg: 0.50 }, { pellets: 5, dmg: 0.46 }],
+        effect: function(lv) { return { pellets: [2,3,3,4,5][lv], dmgMul: [0.55,0.48,0.54,0.50,0.46][lv] }; }
     },
     sniper: {
-        name: '狙击枪', icon: '🎯', type: 'pierce',
-        desc: '慢射速高穿甲(直线破盾)',
+        name: '狙击枪', icon: '🎯', type: 'pierce', tier: 'SR', tierLabel: '穿甲',
+        desc: '高压穿透激光束(直线破盾)',
         unlockCondition: { type: 'clear', level: 1 },
-        levels: [{ dmg: 1.45, pierce: 1 }, { dmg: 1.65, pierce: 1 }, { dmg: 1.85, pierce: 2 }, { dmg: 2.1, pierce: 2 }, { dmg: 2.35, pierce: 3 }],
-        effect: function(lv) { return { dmgMul: [1.45,1.65,1.85,2.1,2.35][lv], rateMul: 0.65, pierceBonus: [1,1,2,2,3][lv] }; }
+        levels: [{ dmg: 1.55, pierce: 1 }, { dmg: 1.78, pierce: 1 }, { dmg: 2.0, pierce: 2 }, { dmg: 2.25, pierce: 2 }, { dmg: 2.55, pierce: 3 }],
+        effect: function(lv) { return { dmgMul: [1.55,1.78,2.0,2.25,2.55][lv], rateMul: 0.66, pierceBonus: [1,1,2,2,3][lv] }; }
     },
     mg: {
-        name: '机枪', icon: '🌀', type: 'rapid',
-        desc: '高射速持续火力压制',
+        name: '机枪', icon: '🌀', type: 'rapid', tier: 'SR', tierLabel: '连射',
+        desc: '超高射速密集金色弹链',
         unlockCondition: { type: 'clear', level: 2 },
-        levels: [{ rateMul: 1.45 }, { rateMul: 1.6 }, { rateMul: 1.75 }, { rateMul: 1.9 }, { rateMul: 2.1 }],
-        effect: function(lv) { return { rateMul: [1.45,1.6,1.75,1.9,2.1][lv], dmgMul: 0.68 }; }
+        levels: [{ rateMul: 1.5 }, { rateMul: 1.65 }, { rateMul: 1.82 }, { rateMul: 2.0 }, { rateMul: 2.2 }],
+        effect: function(lv) { return { rateMul: [1.5,1.65,1.82,2.0,2.2][lv], dmgMul: 0.70 }; }
     },
     flamethrower: {
-        name: '火焰喷射器', icon: '🔥', type: 'cone',
-        desc: '范围持续灼烧怪潮',
+        name: '火焰喷射器', icon: '🔥', type: 'cone', tier: 'SR', tierLabel: '灼烧',
+        desc: '炽热火球范围爆燃怪潮',
         unlockCondition: { type: 'clear', level: 3 },
-        levels: [{ dmg: 0.75, radius: 1.1 }, { dmg: 0.88, radius: 1.25 }, { dmg: 1.02, radius: 1.4 }, { dmg: 1.18, radius: 1.55 }, { dmg: 1.35, radius: 1.7 }],
-        effect: function(lv) { return { dmgMul: [0.75,0.88,1.02,1.18,1.35][lv], radius: [1.1,1.25,1.4,1.55,1.7][lv] }; }
+        levels: [{ dmg: 0.85, radius: 1.2 }, { dmg: 0.98, radius: 1.35 }, { dmg: 1.12, radius: 1.5 }, { dmg: 1.28, radius: 1.65 }, { dmg: 1.45, radius: 1.85 }],
+        effect: function(lv) { return { dmgMul: [0.85,0.98,1.12,1.28,1.45][lv], radius: [1.2,1.35,1.5,1.65,1.85][lv] }; }
     },
     rocket: {
-        name: '火箭炮', icon: '🚀', type: 'explosive',
-        desc: '慢装填范围爆破轰炸',
+        name: '火箭炮', icon: '🚀', type: 'explosive', tier: 'SR+', tierLabel: '广告特供', adUnlockable: true,
+        desc: '强力范围爆破轰炸(看广告可提前领)',
         unlockCondition: { type: 'clear', level: 3 },
-        levels: [{ dmg: 1.55, radius: 1.3 }, { dmg: 1.78, radius: 1.45 }, { dmg: 2.02, radius: 1.6 }, { dmg: 2.28, radius: 1.8 }, { dmg: 2.55, radius: 2.0 }],
-        effect: function(lv) { return { dmgMul: [1.55,1.78,2.02,2.28,2.55][lv], rateMul: 0.55, radius: [1.3,1.45,1.6,1.8,2.0][lv] }; }
+        levels: [{ dmg: 1.85, radius: 1.45 }, { dmg: 2.1, radius: 1.6 }, { dmg: 2.38, radius: 1.78 }, { dmg: 2.68, radius: 1.98 }, { dmg: 3.0, radius: 2.2 }],
+        effect: function(lv) { return { dmgMul: [1.85,2.1,2.38,2.68,3.0][lv], rateMul: 0.60, radius: [1.45,1.6,1.78,1.98,2.2][lv] }; }
     },
     freeze: {
-        name: '冰冻枪', icon: '❄️', type: 'freeze',
-        desc: '命中减速控场',
+        name: '冰冻枪', icon: '❄️', type: 'freeze', tier: 'SR', tierLabel: '控场',
+        desc: '极寒冰霜射线减速控场',
         unlockCondition: { type: 'clear', level: 4 },
-        levels: [{ slow: .35 }, { slow: .42 }, { slow: .5 }, { slow: .58 }, { slow: .65 }],
-        effect: function(lv) { return { slowMul: [0.35,0.42,0.5,0.58,0.65][lv], dmgMul: [0.78,0.88,0.98,1.1,1.22][lv] }; }
+        levels: [{ slow: .38 }, { slow: .45 }, { slow: .52 }, { slow: .60 }, { slow: .68 }],
+        effect: function(lv) { return { slowMul: [0.38,0.45,0.52,0.60,0.68][lv], dmgMul: [0.88,0.98,1.1,1.22,1.36][lv] }; }
     },
     tesla: {
-        name: '电磁枪', icon: '⚡', type: 'chain',
-        desc: '连锁电弧清群怪',
+        name: '电磁枪', icon: '⚡', type: 'chain', tier: 'SSR', tierLabel: '最强神武',
+        desc: '顶级神武 · 真实连锁闪电弧清屏',
         unlockCondition: { type: 'clear', level: 4 },
-        levels: [{ chain: 2 }, { chain: 2 }, { chain: 3 }, { chain: 3 }, { chain: 4 }],
-        effect: function(lv) { return { chain: [2,2,3,3,4][lv], dmgMul: [0.68,0.76,0.85,0.94,1.05][lv] }; }
+        levels: [{ chain: 3 }, { chain: 3 }, { chain: 4 }, { chain: 5 }, { chain: 6 }],
+        effect: function(lv) { return { chain: [3,3,4,5,6][lv], dmgMul: [1.15,1.32,1.50,1.72,1.98][lv], critBonus: [0.05,0.08,0.10,0.12,0.15][lv] }; }
     }
 };
 
@@ -149,13 +149,23 @@ var WeaponSystem = {
         return base;
     },
 
-    /** 解锁/切换/升级/进化 */
+    /** 解锁/切换/升级/进化 (V20.0: 支持看广告提前永久解锁 adUnlockedWeapons) */
     canUnlock: function(profile, id) {
         var def = WEAPON_DEFS[id];
-        if (!def || !def.unlockCondition) return false;
+        if (!def) return false;
+        if (profile && profile.data && profile.data.adUnlockedWeapons && profile.data.adUnlockedWeapons[id]) return true;
+        if (!def.unlockCondition) return true;
         var cond = def.unlockCondition;
         if (cond.type === 'clear') return (profile.data.unlockedLevel || 1) > cond.level;
         return false;
+    },
+    unlockByAd: function(profile, id) {
+        if (!profile || !profile.data || !WEAPON_DEFS[id]) return false;
+        if (!profile.data.adUnlockedWeapons) profile.data.adUnlockedWeapons = {};
+        profile.data.adUnlockedWeapons[id] = true;
+        profile.data.weapon = id;
+        profile.save();
+        return true;
     },
     switchTo: function(profile, id) {
         if (WEAPON_DEFS[id]) { profile.data.weapon = id; profile.save(); return true; }

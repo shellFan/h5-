@@ -147,7 +147,20 @@ class WebMockAdService extends AdService {
         } else {
             this._timerEl.style.display = 'none';
             var pl = opts && opts.placement;
-            if (pl === 'weapon_trial') {
+            if (pl === 'weapon_unlock') {
+                if (this._badgeEl) this._badgeEl.textContent = 'ARMORY UNLOCK · 看广告免费领明星武器';
+                if (this._titleEl) this._titleEl.textContent = '免费解锁 · 火箭炮 🚀';
+                if (this._subEl) this._subEl.textContent = '重型范围爆破 · 永久加入你的军械库';
+                this._tipEl.innerHTML =
+                    '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#FBBF24;">SR级</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">强力重炮</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#4ADE80;">永久</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">直接解锁</div></div>' +
+                        '<div style="padding:7px 4px;border-radius:10px;background:rgba(15,28,52,0.92);border:1px solid rgba(56,189,248,0.45);"><div style="font-size:15px;font-weight:900;color:#38BDF8;">AOE</div><div style="font-size:10px;color:#94A3B8;margin-top:1px;">群伤爆破</div></div>' +
+                    '</div>' +
+                    '<div style="font-size:11px;color:#FBBF24;font-weight:700;">开发测试模式：可直接跳过广告永久解锁火箭炮</div>';
+                this._finishBtn.textContent = '🚀 跳过广告 · 立即解锁火箭炮';
+                this._closeBtn.textContent = '稍后再说 · 返回军械库';
+            } else if (pl === 'weapon_trial') {
                 var tEvo = (typeof window !== 'undefined' && window.__game && window.__game.getOfferedTrialWeapon) ? window.__game.getOfferedTrialWeapon() : null;
                 var wName = (tEvo && tEvo.name) || '顶级进化神武';
                 if (this._badgeEl) this._badgeEl.textContent = 'TACTICAL TRIAL · 神武限时试用';

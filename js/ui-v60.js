@@ -457,14 +457,23 @@ var V60UI = {
             emblem: svgStar, badge: svgStar, medal: svgStar
         };
         var eq = game.profile.data.equipment || {};
+        var selfRef = this;
+        var activeBagCat = this._trainBagCat || 'all';
+        var slotToCat = { weapon: 'offense', helmet: 'defense', vest: 'defense', backpack: 'tactical', tactical: 'tactical', badge: 'tactical' };
         var renderSlot = function(slot) {
             var piece = eq[slot];
-            var qColor = piece ? EQUIP_QUALITY_COLORS[piece.quality] : '';
+            var qColor = piece ? (EQUIP_QUALITY_COLORS[piece.quality] || '#38BDF8') : '';
             var label = EQUIP_SLOT_NAMES[slot] || slot;
-            var sub = piece ? ('+' + (piece.level - 1)) : label;
-            var title = piece ? (piece.name || (EQUIPMENT_DEFS[piece.id] ? EQUIPMENT_DEFS[piece.id].name : piece.id)) : (label + '（未装备）');
-            return '<div class="v15-gear-slot' + (piece ? ' is-equipped' : ' is-empty') + '" title="' + title + '"' +
-                (piece && qColor ? ' style="border-color:' + qColor + ';box-shadow:0 0 10px ' + qColor + '44"' : '') + '>' +
+            var shortName = piece ? (piece.name || (EQUIPMENT_DEFS[piece.id] ? EQUIPMENT_DEFS[piece.id].name : label)) : label;
+            if (shortName.length > 5) shortName = shortName.slice(0, 5);
+            var sub = piece ? (shortName + ' +' + ((piece.level || 1) - 1)) : ('空 · ' + label);
+            var title = piece ? (piece.name || (EQUIPMENT_DEFS[piece.id] ? EQUIPMENT_DEFS[piece.id].name : piece.id)) : (label + '（未穿戴）');
+            var badgeHtml = piece
+                ? '<span class="v20-gear-tag is-on" style="background:' + qColor + '">已穿戴</span>'
+                : '<span class="v20-gear-tag is-off">未穿</span>';
+            return '<div class="v15-gear-slot' + (piece ? ' is-equipped' : ' is-empty') + '" data-slot="' + slot + '" title="' + title + '"' +
+                (piece && qColor ? ' style="border-color:' + qColor + ';box-shadow:0 0 12px ' + qColor + '66,inset 0 0 10px ' + qColor + '28"' : '') + '>' +
+                badgeHtml +
                 '<div class="v15-gear-ico">' + (slotIcons[slot] || slotIcons.emblem) + '</div>' +
                 '<div class="v15-gear-lbl">' + sub + '</div></div>';
         };
@@ -477,12 +486,24 @@ var V60UI = {
                 '<div class="v15-train-hero">' +
                 '<div class="v15-train-hero-wrap">' +
                 '<div class="v15-pedestal-shadow"></div>' +
-                '<img class="v15-train-hero-img" src="assets/game/characters/soldier_portrait.png" alt="绿色战术步兵">' +
+                '<img class="v15-train-hero-img" src="assets/game/characters/soldier_portrait.png?v=1901" alt="特种作战指挥官">' +
                 '</div>' +
                 '<div class="v15-train-hero-badge"><b>Lv.' + lv + '</b><span style="color:' + (tier.color || '#ffe382') + '">' + tier.name + '</span></div>' +
                 '</div>' +
                 '<div class="v15-gear-col">' + rightSlots.map(renderSlot).join('') + '</div>' +
                 '</div>';
+            // 点击装备槽自动切换到对应背包分类
+            var slotNodes = equipEl.querySelectorAll('.v15-gear-slot');
+            for (var si = 0; si < slotNodes.length; si++) {
+                (function(sn) {
+                    sn.onclick = function() {
+                        var sl = sn.getAttribute('data-slot');
+                        selfRef._trainBagCat = slotToCat[sl] || 'all';
+                        game._sfx('click');
+                        selfRef.renderTraining(game);
+                    };
+                })(slotNodes[si]);
+            }
         }
         if (statsEl) {
             var nextLv = Math.min(50, lv + 1);
@@ -502,87 +523,142 @@ var V60UI = {
                 '<div class="v15-stat-chip"><span>招募效率</span>' + delta('+' + (stats.recruitBonus || 0), '+' + nRec, '') + '</div>' +
                 '<div class="v15-stat-chip is-tier"><span>军团军衔</span><b>' + tier.name + '</b></div>';
         }
-        // 紧凑背包区 (空状态单行不占半屏, 有掉落时正常展开操作)
+        // V20.0: 装备背包分类标签栏 (全部 / 攻击 / 防具 / 战术) + 已穿戴对比高亮
         var bagEl = document.getElementById('v60-train-bag');
         if (bagEl) {
             var bag = game.profile.data.bag || [];
             bagEl.innerHTML = '';
-            if (!bag.length) {
-                bagEl.innerHTML = '<div class="v15-bag-compact-empty"><span>装备背包</span><small>暂无掉落装备 · 通关战斗获取</small></div>';
-            } else if (typeof EquipmentLoot !== 'undefined' && EquipmentLoot.equipFromBag) {
-                var autoBtn = document.createElement('button');
-                autoBtn.id = 'v60-auto-equip-btn';
-                autoBtn.className = 'btn-secondary v60-auto-equip-btn';
-                autoBtn.textContent = '一键穿戴最强装备';
-                autoBtn.onclick = function() {
-                    var eqNow = game.profile.data.equipment || {};
-                    var curBag = (game.profile.data.bag || []).slice();
-                    var bestBySlot = {};
-                    for (var k = 0; k < curBag.length; k++) {
-                        var cand = curBag[k];
-                        if (!cand || !cand.slot) continue;
-                        var score = (cand.quality || 0) * 100 + (cand.level || 1);
-                        if (!bestBySlot[cand.slot] || score > bestBySlot[cand.slot].score) {
-                            bestBySlot[cand.slot] = { uid: cand.uid, score: score };
-                        }
-                    }
-                    var changed = 0;
-                    for (var sKey in bestBySlot) {
-                        var cur = eqNow[sKey];
-                        var curScore = cur ? ((cur.quality || 0) * 100 + (cur.level || 1)) : -1;
-                        if (bestBySlot[sKey].score > curScore) {
-                            var res = EquipmentLoot.equipFromBag(game.profile, bestBySlot[sKey].uid);
-                            if (res && res.ok) changed++;
-                        }
-                    }
-                    if (changed > 0) {
-                        game._sfx('gate');
-                        game._refreshCoinDisplays();
-                        self.renderTraining(game);
-                    }
-                };
-                bagEl.appendChild(autoBtn);
+            var catCounts = { all: bag.length, offense: 0, defense: 0, tactical: 0 };
+            for (var ci0 = 0; ci0 < bag.length; ci0++) {
+                var cKey = slotToCat[bag[ci0] && bag[ci0].slot] || 'tactical';
+                catCounts[cKey]++;
             }
-            for (var bi = 0; bi < bag.length; bi++) {
-                (function(item) {
-                    var it = document.createElement('div');
-                    it.className = 'v60-bag-item';
-                    it.innerHTML =
-                        '<div class="v60-bag-main"><div class="v60-bag-name v60-quality-' + item.quality + '">' +
-                        (item.isNew ? '<span style="color:#FF4444">新!</span> ' : '') + item.name +
-                        ' <i style="font-style:normal;font-size:10px">Q' + EQUIP_QUALITY[item.quality] + ' +' + (item.level - 1) + '</i></div>' +
-                        '<div class="v60-bag-affix">' + (item.affixLines || []).join(' · ') + '</div></div>';
-                    var actions = document.createElement('div');
-                    actions.className = 'v60-bag-actions';
-                    var wearBtn = document.createElement('button');
-                    wearBtn.className = 'v60-bag-btn';
-                    wearBtn.textContent = '穿戴';
-                    wearBtn.onclick = function() {
-                        var r = EquipmentLoot ? EquipmentLoot.equipFromBag(game.profile, item.uid) : { ok: false };
-                        if (r.ok) { game._sfx('gate'); game._refreshCoinDisplays(); self.renderTraining(game); }
+            var tabBar = document.createElement('div');
+            tabBar.id = 'v20-bag-tabs';
+            tabBar.className = 'v20-bag-tabs';
+            var tabDefs = [
+                { k: 'all', lbl: '全部' },
+                { k: 'offense', lbl: '武器' },
+                { k: 'defense', lbl: '防具' },
+                { k: 'tactical', lbl: '战术' }
+            ];
+            for (var ti = 0; ti < tabDefs.length; ti++) {
+                (function(td) {
+                    var tb = document.createElement('button');
+                    tb.type = 'button';
+                    tb.className = 'v20-bag-tab' + (activeBagCat === td.k ? ' active' : '');
+                    tb.textContent = td.lbl + ' (' + (catCounts[td.k] || 0) + ')';
+                    tb.onclick = function() {
+                        self._trainBagCat = td.k;
+                        game._sfx('click');
+                        self.renderTraining(game);
                     };
-                    actions.appendChild(wearBtn);
-                    var upBtn2 = document.createElement('button');
-                    upBtn2.className = 'v60-bag-btn up';
-                    var upCost = item.level >= 10 ? null : EQUIP_UPGRADE_COST(item.quality, item.level);
-                    upBtn2.textContent = upCost === null ? 'MAX' : '强化 ' + upCost;
-                    upBtn2.disabled = upCost === null || game.profile.coins < upCost;
-                    upBtn2.onclick = function() {
-                        var r = EquipmentLoot.upgradeBagEquip(game.profile, item.uid);
-                        if (r.ok) { game._sfx('gate'); game._refreshCoinDisplays(); self.renderTraining(game); }
+                    tabBar.appendChild(tb);
+                })(tabDefs[ti]);
+            }
+            bagEl.appendChild(tabBar);
+
+            var filteredBag = bag.filter(function(item) {
+                if (activeBagCat === 'all') return true;
+                return (slotToCat[item && item.slot] || 'tactical') === activeBagCat;
+            });
+
+            if (!bag.length) {
+                var emptyDiv = document.createElement('div');
+                emptyDiv.className = 'v15-bag-compact-empty';
+                emptyDiv.innerHTML = '<span>装备背包</span><small>暂无掉落装备 · 通关战斗获取</small>';
+                bagEl.appendChild(emptyDiv);
+            } else {
+                if (typeof EquipmentLoot !== 'undefined' && EquipmentLoot.equipFromBag) {
+                    var autoBtn = document.createElement('button');
+                    autoBtn.id = 'v60-auto-equip-btn';
+                    autoBtn.className = 'btn-secondary v60-auto-equip-btn';
+                    autoBtn.textContent = '⚡ 一键穿戴最强装备';
+                    autoBtn.onclick = function() {
+                        var eqNow = game.profile.data.equipment || {};
+                        var curBag = (game.profile.data.bag || []).slice();
+                        var bestBySlot = {};
+                        for (var k = 0; k < curBag.length; k++) {
+                            var cand = curBag[k];
+                            if (!cand || !cand.slot) continue;
+                            var score = (cand.quality || 0) * 100 + (cand.level || 1);
+                            if (!bestBySlot[cand.slot] || score > bestBySlot[cand.slot].score) {
+                                bestBySlot[cand.slot] = { uid: cand.uid, score: score };
+                            }
+                        }
+                        var changed = 0;
+                        for (var sKey in bestBySlot) {
+                            var cur = eqNow[sKey];
+                            var curScore = cur ? ((cur.quality || 0) * 100 + (cur.level || 1)) : -1;
+                            if (bestBySlot[sKey].score > curScore) {
+                                var res = EquipmentLoot.equipFromBag(game.profile, bestBySlot[sKey].uid);
+                                if (res && res.ok) changed++;
+                            }
+                        }
+                        if (changed > 0) {
+                            game._sfx('gate');
+                            game._refreshCoinDisplays();
+                            self.renderTraining(game);
+                        }
                     };
-                    actions.appendChild(upBtn2);
-                    var sellBtn = document.createElement('button');
-                    sellBtn.className = 'v60-bag-btn sell';
-                    sellBtn.textContent = '分解';
-                    sellBtn.onclick = function() {
-                        var r = EquipmentLoot.sellEquip(game.profile, item.uid);
-                        if (r.ok) { game._sfx('coin'); game._refreshCoinDisplays(); self.renderTraining(game); }
-                    };
-                    actions.appendChild(sellBtn);
-                    it.appendChild(actions);
-                    bagEl.appendChild(it);
-                })(bag[bi]);
+                    bagEl.appendChild(autoBtn);
+                }
+                if (!filteredBag.length) {
+                    var emptyCat = document.createElement('div');
+                    emptyCat.className = 'v15-bag-compact-empty';
+                    emptyCat.innerHTML = '<span>该分类暂无装备</span><small>切换其他分类或通关掉落</small>';
+                    bagEl.appendChild(emptyCat);
+                }
+                for (var bi = 0; bi < filteredBag.length; bi++) {
+                    (function(item) {
+                        var curEq = eq[item.slot];
+                        var itemScore = (item.quality || 0) * 100 + (item.level || 1);
+                        var curScore = curEq ? ((curEq.quality || 0) * 100 + (curEq.level || 1)) : -1;
+                        var isBetter = itemScore > curScore;
+                        var slotTag = EQUIP_SLOT_NAMES[item.slot] || item.slot;
+                        var qCol = EQUIP_QUALITY_COLORS[item.quality] || '#94A3B8';
+                        var it = document.createElement('div');
+                        it.className = 'v60-bag-item' + (isBetter ? ' is-upgrade' : '');
+                        it.style.borderLeft = '3px solid ' + qCol;
+                        it.innerHTML =
+                            '<div class="v60-bag-main"><div class="v60-bag-name v60-quality-' + item.quality + '">' +
+                            '<span class="v20-slot-pill">' + slotTag + '</span> ' +
+                            (item.isNew ? '<span style="color:#FF4444">新!</span> ' : '') + item.name +
+                            ' <i style="font-style:normal;font-size:10px">' + EQUIP_QUALITY[item.quality] + ' +' + ((item.level || 1) - 1) + '</i>' +
+                            (isBetter ? ' <span class="v20-up-arrow">▲更强</span>' : '') + '</div>' +
+                            '<div class="v60-bag-affix">' + (item.affixLines || []).join(' · ') + '</div></div>';
+                        var actions = document.createElement('div');
+                        actions.className = 'v60-bag-actions';
+                        var wearBtn = document.createElement('button');
+                        wearBtn.className = 'v60-bag-btn' + (isBetter ? ' v20-wear-cta' : '');
+                        wearBtn.textContent = curEq ? '替换穿戴' : '立即穿戴';
+                        wearBtn.onclick = function() {
+                            var r = EquipmentLoot ? EquipmentLoot.equipFromBag(game.profile, item.uid) : { ok: false };
+                            if (r.ok) { game._sfx('gate'); game._refreshCoinDisplays(); self.renderTraining(game); }
+                        };
+                        actions.appendChild(wearBtn);
+                        var upBtn2 = document.createElement('button');
+                        upBtn2.className = 'v60-bag-btn up';
+                        var upCost = item.level >= 10 ? null : EQUIP_UPGRADE_COST(item.quality, item.level);
+                        upBtn2.textContent = upCost === null ? 'MAX' : '强化 ' + upCost;
+                        upBtn2.disabled = upCost === null || game.profile.coins < upCost;
+                        upBtn2.onclick = function() {
+                            var r = EquipmentLoot.upgradeBagEquip(game.profile, item.uid);
+                            if (r.ok) { game._sfx('gate'); game._refreshCoinDisplays(); self.renderTraining(game); }
+                        };
+                        actions.appendChild(upBtn2);
+                        var sellBtn = document.createElement('button');
+                        sellBtn.className = 'v60-bag-btn sell';
+                        sellBtn.textContent = '分解';
+                        sellBtn.onclick = function() {
+                            var r = EquipmentLoot.sellEquip(game.profile, item.uid);
+                            if (r.ok) { game._sfx('coin'); game._refreshCoinDisplays(); self.renderTraining(game); }
+                        };
+                        actions.appendChild(sellBtn);
+                        it.appendChild(actions);
+                        bagEl.appendChild(it);
+                    })(filteredBag[bi]);
+                }
             }
         }
         var maxed = lv >= 50;
@@ -656,7 +732,8 @@ var V60UI = {
                 ' style="--weapon-col:' + (currentIndex % 4) + ';--weapon-row:' + Math.floor(currentIndex / 4) + '"></div>' +
                 '</div>' +
                 '<div class="v118-armory-hero-info">' +
-                '<div class="v15-armory-name-row"><span class="v118-armory-hero-name">' + currentDef.name + '</span>' +
+                '<div class="v15-armory-name-row"><span class="v118-armory-hero-name">' + currentDef.name +
+                (currentDef.tier ? ' <em class="v20-tier-badge tier-' + currentDef.tier.replace('+','p') + '">' + currentDef.tier + ' ' + (currentDef.tierLabel || '') + '</em>' : '') + '</span>' +
                 '<span class="v118-armory-hero-level">Lv.' + wLv + ' / 5</span></div>' +
                 '<div class="v118-armory-hero-stats">' + statTextOf(wStats) + '</div>' +
                 nextLine + evoTag +
@@ -715,11 +792,12 @@ var V60UI = {
                 (def.unlockCondition.type === 'clear' && (game.profile.data.unlockedLevel || 1) > def.unlockCondition.level);
             var row = document.createElement('button');
             row.setAttribute('type', 'button');
-            row.className = 'v60-armory-row v15-weapon-tile' + (isCurrent ? ' equipped' : unlockedNow ? ' owned' : ' locked');
+            var canAdUnlock = !unlockedNow && def.adUnlockable && game.adCoord && game.adCoord.canShowAds && game.adCoord.canShowAds();
+            row.className = 'v60-armory-row v15-weapon-tile' + (isCurrent ? ' equipped' : unlockedNow ? ' owned' : (canAdUnlock ? ' ad-unlockable' : ' locked'));
             row.setAttribute('data-weapon', id);
-            var badgeText = isCurrent ? '装备中' : (unlockedNow ? ('Lv.' + wLv) : ('第' + def.unlockCondition.level + '关'));
+            var badgeText = isCurrent ? '装备中' : (unlockedNow ? (def.tier === 'SSR' ? 'SSR' : 'Lv.' + wLv) : (canAdUnlock ? '📺免费领' : (def.tier === 'SSR' ? 'SSR·第' + def.unlockCondition.level + '关' : '第' + def.unlockCondition.level + '关')));
             row.innerHTML =
-                '<span class="v15-wt-badge">' + badgeText + '</span>' +
+                '<span class="v15-wt-badge' + (def.tier === 'SSR' ? ' is-ssr' : (canAdUnlock ? ' is-ad' : '')) + '">' + badgeText + '</span>' +
                 '<div class="v118-weapon-art" role="img" aria-label="' + def.name + '" data-weapon="' + id + '"' +
                 ' data-atlas-cols="4" data-atlas-rows="2" data-atlas-col="' + (wi % 4) + '" data-atlas-row="' + Math.floor(wi / 4) + '"' +
                 ' style="--weapon-col:' + (wi % 4) + ';--weapon-row:' + Math.floor(wi / 4) + '"></div>' +
@@ -727,6 +805,18 @@ var V60UI = {
             if (unlockedNow && !isCurrent) {
                 row.onclick = function(wid) {
                     return function() { WeaponSystem.switchTo(game.profile, wid); game._sfx('gate'); self.renderArmory(game); };
+                }(id);
+            } else if (canAdUnlock) {
+                row.onclick = function(wid) {
+                    return function() {
+                        if (!game.adCoord || !game.adCoord.requestWeaponUnlock) return;
+                        game.adCoord.requestWeaponUnlock().then(function(ok) {
+                            if (!ok) return;
+                            WeaponSystem.unlockByAd(game.profile, wid);
+                            game._sfx('win');
+                            self.renderArmory(game);
+                        });
+                    };
                 }(id);
             }
             el.appendChild(row);

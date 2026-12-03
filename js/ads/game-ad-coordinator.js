@@ -103,6 +103,12 @@ class GameAdCoordinator {
         return this._showAndGrant(AdPlacement.WEAPON_TRIAL || 'weapon_trial', function() {});
     }
 
+    /** V20.0 军械库看广告解锁明星武器(火箭炮) */
+    requestWeaponUnlock() {
+        if (!this.canShowAds()) return Promise.resolve(false);
+        return this._showAndGrant(AdPlacement.WEAPON_UNLOCK || 'weapon_unlock', function() {});
+    }
+
     /** 4.3 状态门刷新(战斗中按钮) */
     requestGateRefresh() {
         var self = this;

@@ -52,7 +52,7 @@ const CONFIG = {
         spawnDistance: 14,          // 留足开火距离，不贴脸刷新
         bossTriggerAhead: 24,
         bossWarningTime: 2.0,
-        bossSpawnSetback: 4,
+        bossSpawnSetback: -2,
         firstContactGrace: 0.35,    // V19.3: 缩短首波等待空窗, 进关立刻开爽
         waveRestMin: 0.22,
         waveRestMax: 0.42
@@ -150,8 +150,8 @@ const CONFIG = {
     ENEMY_LATE_WAVE_MULTIPLIER: 2.5,
     ENEMY_MAX_ALIVE_MULTIPLIER: 2.8,
     ENEMY_ALIVE_TARGET_MULTIPLIER: 2.6,
-    // V19.4: 商业前3关平滑留存曲线 (L1爽过80% -> L2 1阶险胜65-85% -> L3 2阶稳过 -> L4-L10 100%)
-    ENEMY_HP_MULTIPLIER: [0.51, 0.46, 0.68, 1.02, 1.20, 1.38, 1.56, 1.72, 1.88, 2.04],
+    // V20.0: 加强怪物血量(告别一打就秒, 提升集火与枪械/技能压制爽感), 同时保持 L1-L10 300场仿真曲线健康
+    ENEMY_HP_MULTIPLIER: [0.52, 0.64, 0.85, 1.28, 1.48, 1.70, 1.92, 2.12, 2.32, 2.52],
 
 
     // 射击 (V19.2: 射程 18→28、弹速 28→32 覆盖全视野跑道, 消除远处可见怪却子弹半路消失的空打感)

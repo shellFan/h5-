@@ -2286,3 +2286,143 @@
     background: linear-gradient(180deg, #67e8f9, #0284c7);
     color: #041322;
 }
+
+/* V20.0: 训练中心穿戴徽标 + 装备4分类标签 + 军械库SSR/广告领徽章 + 战斗高警报波次横幅 */
+.v15-gear-slot {
+    position: relative !important;
+    cursor: pointer;
+}
+.v15-gear-slot.is-empty {
+    border: 1.5px dashed rgba(148, 163, 184, 0.45) !important;
+    opacity: 0.78;
+}
+.v15-gear-slot.is-equipped {
+    background: linear-gradient(180deg, rgba(24, 48, 84, 0.96), rgba(11, 22, 42, 0.98)) !important;
+}
+.v20-gear-tag {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 1px 5px;
+    border-radius: 99px;
+    font-size: 8.5px;
+    font-weight: 900;
+    white-space: nowrap;
+    line-height: 1.2;
+    z-index: 3;
+}
+.v20-gear-tag.is-on {
+    color: #091220;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.v20-gear-tag.is-off {
+    background: rgba(30, 41, 59, 0.92);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+}
+.v20-bag-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 7px;
+}
+.v20-bag-tab {
+    padding: 5px 2px;
+    border-radius: 9px;
+    border: 1.4px solid rgba(56, 189, 248, 0.38);
+    background: rgba(13, 25, 46, 0.9);
+    color: #94a3b8;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.v20-bag-tab.active {
+    background: linear-gradient(180deg, #0284c7, #0369a1);
+    border-color: #7dd3fc;
+    color: #ffffff;
+    box-shadow: 0 2px 0 #082f49;
+}
+.v20-slot-pill {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.18);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+    font-size: 9px;
+    font-weight: 800;
+    vertical-align: middle;
+}
+.v20-up-arrow {
+    display: inline-block;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(34, 197, 94, 0.22);
+    color: #4ade80;
+    font-size: 9.5px;
+    font-weight: 900;
+}
+.v20-wear-cta {
+    background: linear-gradient(180deg, #fde047, #f59e0b) !important;
+    color: #241000 !important;
+    border-color: #fef3c7 !important;
+    font-weight: 900 !important;
+}
+.v20-tier-badge {
+    display: inline-block;
+    font-style: normal;
+    font-size: 10px;
+    font-weight: 900;
+    padding: 1px 6px;
+    border-radius: 99px;
+    margin-left: 5px;
+    vertical-align: middle;
+}
+.v20-tier-badge.tier-SSR {
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    color: #fffbeb;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+}
+.v20-tier-badge.tier-SRp {
+    background: linear-gradient(90deg, #a855f7, #ec4899);
+    color: #fdf4ff;
+}
+.v20-tier-badge.tier-SR {
+    background: rgba(56, 189, 248, 0.25);
+    border: 1px solid #38bdf8;
+    color: #7dd3fc;
+}
+.v20-tier-badge.tier-R {
+    background: rgba(148, 163, 184, 0.22);
+    color: #cbd5e1;
+}
+.v15-weapon-tile.ad-unlockable {
+    border: 1.8px solid #fbbf24 !important;
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.35) !important;
+}
+.v15-wt-badge.is-ssr {
+    background: linear-gradient(90deg, #f59e0b, #ef4444) !important;
+    color: #ffffff !important;
+}
+.v15-wt-badge.is-ad {
+    background: linear-gradient(90deg, #fde047, #f59e0b) !important;
+    color: #231000 !important;
+}
+
+/* 高警报波次横幅 (红金闪烁警示条) */
+@keyframes v20AlertPulse {
+    0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 4px 18px rgba(239, 68, 68, 0.52); }
+    50% { transform: translateX(-50%) scale(1.03); box-shadow: 0 4px 26px rgba(251, 191, 36, 0.72); }
+}
+#v42-wave-banner.v20-high-alert {
+    background: linear-gradient(90deg, rgba(127, 29, 29, 0.94), rgba(185, 28, 28, 0.96), rgba(127, 29, 29, 0.94)) !important;
+    border: 2px solid #fbbf24 !important;
+    color: #fef3c7 !important;
+    font-size: 13.5px !important;
+    font-weight: 900 !important;
+    letter-spacing: 1px !important;
+    padding: 6px 16px !important;
+    border-radius: 99px !important;
+    animation: v20AlertPulse 0.75s ease-in-out infinite !important;
+}

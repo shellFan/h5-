@@ -3,8 +3,20 @@
 class CombatSystem {
     static get TRACER_COLORS() {
         return {
-            rifle: 0xFFF8E8, shotgun: 0xFFE6C8, sniper: 0xFFFFFF, mg: 0xFFF0D4,
-            flamethrower: 0xFF9C4A, rocket: 0xFF8852, freeze: 0x9EE8FF, tesla: 0xC8A6FF
+            rifle: 0xFFF4CC, shotgun: 0xFFBC6B, sniper: 0xA8F4FF, mg: 0xFFE388,
+            flamethrower: 0xFF7B2E, rocket: 0xFF5533, freeze: 0x70E4FF, tesla: 0x80F8FF
+        };
+    }
+    static get WEAPON_VFX() {
+        return {
+            rifle:        { w: 0.25, len: 2.05, muzzle: 1.35, hitColor: 0xFFE680 },
+            shotgun:      { w: 0.36, len: 1.32, muzzle: 1.78, hitColor: 0xFFA240 },
+            sniper:       { w: 0.17, len: 4.35, muzzle: 1.48, hitColor: 0x7DF9FF },
+            mg:           { w: 0.21, len: 1.95, muzzle: 1.62, hitColor: 0xFFD24C },
+            flamethrower: { w: 0.62, len: 1.58, muzzle: 1.85, hitColor: 0xFF5A1F },
+            rocket:       { w: 0.50, len: 2.85, muzzle: 1.95, hitColor: 0xFF6B2B },
+            freeze:       { w: 0.30, len: 2.35, muzzle: 1.40, hitColor: 0x9EE8FF },
+            tesla:        { w: 0.24, len: 2.25, muzzle: 1.55, hitColor: 0x7DF9FF }
         };
     }
     static get HEAVY_MUZZLE() { return { shotgun: 1, mg: 1, flamethrower: 1, rocket: 1 }; }
@@ -283,21 +295,37 @@ class CombatSystem {
                             // V12视觉: 爆炸弹命中白闪
                             if (this.effects.flash) this.effects.flash(e.x, 0.6, e.z, 0xFFB060, 1.5);
                         }
-                        // V5.1: 连锁闪电 — 跳至最近(最多1+chain层)邻敌, 各受40%伤害
+                        // V20.0: 武器专属命中视觉辨识 (火箭弹真实爆破/火焰喷射灼烧/狙击穿甲青光)
+                        if (this.effects) {
+                            if (b.wid === 'rocket' && this.effects.explosion) {
+                                this.effects.explosion(e.x, 0.65, e.z, 2);
+                            } else if (b.wid === 'flamethrower') {
+                                this.effects.burst(e.x, 0.75, e.z, 0xFF5A1F, 5, 2.4, 0.28);
+                            } else if (b.wid === 'sniper') {
+                                this.effects.burst(e.x, 0.85, e.z, 0x7DF9FF, 5, 3.0, 0.22);
+                            }
+                        }
+                        // V5.1 + V20.0: 连锁闪电 — 3D 锯齿电弧跳跃至最近(最多chain层)邻敌, 各受40%伤害
                         if (squad.chain > 0) {
-                            var hops = squad.chain, last = e;
+                            var hops = squad.chain, last = e, hitChain = [e];
                             for (var hi = 0; hi < hops; hi++) {
-                                var best = null, bestD = 9;
+                                var best = null, bestD = 9.5;
                                 for (var ci = 0; ci < enemies.length; ci++) {
                                     var ce = enemies[ci];
-                                    if (!ce.alive || ce === last || ce === e) continue;
+                                    if (!ce.alive || hitChain.indexOf(ce) >= 0) continue;
                                     var cdx = ce.x - last.x, cdz = ce.z - last.z;
                                     var cd = Math.sqrt(cdx * cdx + cdz * cdz);
                                     if (cd < bestD) { bestD = cd; best = ce; }
                                 }
                                 if (!best) break;
+                                hitChain.push(best);
                                 best.takeDamage(b.damage * 0.4, this.effects, best.x, false);
-                                this.effects.burst(best.x, 1.0, best.z, 0x66D9FF, 4, 2, 0.25);
+                                if (this.effects) {
+                                    if (this.effects.lightningArc) {
+                                        this.effects.lightningArc(last.x, 0.95, last.z, best.x, 0.95, best.z, 0x7DF9FF, 0.16);
+                                    }
+                                    this.effects.burst(best.x, 1.0, best.z, 0x7DF9FF, 5, 2.4, 0.25);
+                                }
                                 last = best;
                             }
                         }
@@ -429,14 +457,17 @@ class CombatSystem {
     _fire(pos, damage, target, isCrit, decorative) {
         var mesh = this.pool.pop();
         if (!mesh) return;
+        var wid = (this._squad && this._squad._gameRef && this._squad._gameRef._weaponStats) ? this._squad._gameRef._weaponStats.weaponId : 'rifle';
+        var vfx = CombatSystem.WEAPON_VFX[wid] || CombatSystem.WEAPON_VFX.rifle;
         mesh.visible = true;
         mesh.position.set(pos.x, pos.y, pos.z);
-        if (decorative) mesh.scale.set(0.20, 1.70, 1);
-        else if (isCrit) mesh.scale.set(0.36, 2.65, 1);
-        else mesh.scale.set(0.25, 2.0, 1);
+        if (decorative) mesh.scale.set(vfx.w * 0.80, vfx.len * 0.82, 1);
+        else if (isCrit) mesh.scale.set(vfx.w * 1.32, vfx.len * 1.25, 1);
+        else mesh.scale.set(vfx.w, vfx.len, 1);
         this.bullets.push({
             mesh: mesh, damage: decorative ? 0 : damage, life: decorative ? 1.05 : 1.35,
             decorative: !!decorative,
+            wid: wid,
             target: target || null,
             color: this._tracerColor(),
             crit: !!isCrit,
@@ -444,9 +475,13 @@ class CombatSystem {
             hitSet: null
         });
 
-        // 枪口闪光 (V15: 增强全队齐射枪口火焰表现力)
-        var wid = (this._squad && this._squad._gameRef && this._squad._gameRef._weaponStats) ? this._squad._gameRef._weaponStats.weaponId : 'rifle';
-        var muzzleScale = decorative ? 1.05 : (CombatSystem.HEAVY_MUZZLE[wid] ? 1.65 : 1.38);
+        // V20.0: 电磁枪 SSR 主弹发射瞬间拉出可见 3D 高压电弧直击目标
+        if (wid === 'tesla' && !decorative && target && target.alive && this.effects && this.effects.lightningArc) {
+            this.effects.lightningArc(pos.x, pos.y, pos.z, target.x, 0.95, target.z, 0x7DF9FF, 0.14);
+        }
+
+        // 枪口闪光 (V20.0: 按 8 种武器差异化火焰规模)
+        var muzzleScale = decorative ? (vfx.muzzle * 0.72) : vfx.muzzle;
         this.effects.muzzleFlash(pos.x, pos.y, pos.z, muzzleScale);
     }
 

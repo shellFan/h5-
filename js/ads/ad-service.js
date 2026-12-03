@@ -26,7 +26,8 @@ var AdPlacement = {
     DOUBLE_REWARD: 'double_reward',  // 4.2 双倍结算
     REFRESH_GATES: 'refresh_gates',  // 4.3 状态门刷新
     FREE_SUPPLY:   'free_supply',    // V5.1 每日免费补给
-    WEAPON_TRIAL:  'weapon_trial'    // V19.4 战前试用顶级进化神武(单局有效)
+    WEAPON_TRIAL:  'weapon_trial',   // V19.4 战前试用顶级进化神武(单局有效)
+    WEAPON_UNLOCK: 'weapon_unlock'   // V20.0 军械库看广告解锁明星武器(火箭炮)
 };
 
 /**
